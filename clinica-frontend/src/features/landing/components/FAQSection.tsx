@@ -39,20 +39,20 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ contacto }) => {
   };
 
   return (
-    <section id="faq" className="py-16 sm:py-20 bg-[#001026] text-white border-b border-secondary/15 relative">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
-        <div className="reveal grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+    <section id="faq" className="landing-section bg-[#001026] text-white border-b border-secondary/15 relative">
+      <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 flex flex-col justify-center">
+        <div className="reveal grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-12 items-center">
           {/* Left info column */}
           <div className="reveal-left lg:col-span-5">
-            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold text-white mb-3 sm:mb-4">
+            <h2 className="font-display text-2xl sm:text-4xl md:text-[2.75rem] font-extrabold text-white mb-2 sm:mb-3 leading-tight">
               Preguntas Frecuentes
             </h2>
-            <p className="text-sm sm:text-base text-slate-100 leading-relaxed">
+            <p className="text-xs sm:text-sm md:text-base text-slate-100 leading-relaxed">
               Resolvemos tus dudas habituales sobre nuestros tratamientos, garantías y facilidades de pago.
             </p>
 
-            <div className="mt-6 sm:mt-8 p-5 sm:p-6 bg-dark-surface rounded-2xl border border-secondary/20 shadow-md">
-              <div className="font-bold text-white mb-2 flex items-center gap-2 text-sm sm:text-base">
+            <div className="mt-4 sm:mt-6 p-4 sm:p-6 bg-dark-surface rounded-2xl border border-secondary/20 shadow-md">
+              <div className="font-bold text-white mb-1.5 sm:mb-2 flex items-center gap-2 text-sm sm:text-base">
                 Ubicación & Contacto
               </div>
               <div className="text-xs sm:text-sm text-slate-200 leading-relaxed space-y-1">
@@ -72,14 +72,14 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ contacto }) => {
             </div>
           </div>
 
-          {/* Right accordion column */}
-          <div className="reveal-right lg:col-span-7 flex flex-col">
+          {/* Right accordion column (Bounded height with clean internal scroll when needed) */}
+          <div className="reveal-right lg:col-span-7 flex flex-col max-h-[38vh] sm:max-h-[44vh] lg:max-h-[64vh] overflow-y-auto overscroll-contain pr-2">
             {faqs.map((faq) => {
               const isOpen = activeFaqId === faq.id;
               return (
                 <div
                   key={faq.id}
-                  className="border-b border-white/15 py-4 sm:py-5 transition-colors"
+                  className="border-b border-white/15 py-3.5 sm:py-4 transition-colors"
                 >
                   <button
                     onClick={() => toggleFaq(faq.id)}
@@ -95,7 +95,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ contacto }) => {
 
                   <div
                     className={`grid transition-all duration-300 ease-in-out ${
-                      isOpen ? 'grid-rows-[1fr] opacity-100 mt-2.5 sm:mt-3' : 'grid-rows-[0fr] opacity-0 mt-0'
+                      isOpen ? 'grid-rows-[1fr] opacity-100 mt-2 sm:mt-2.5' : 'grid-rows-[0fr] opacity-0 mt-0'
                     }`}
                   >
                     <div className="overflow-hidden text-xs sm:text-sm md:text-base text-slate-200 leading-relaxed">

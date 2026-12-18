@@ -18,9 +18,18 @@ export const loginApi = async (credentials: LoginCredentials): Promise<LoginApiR
   return response.data;
 };
 
-export const logoutApi = async (): Promise<void> => {
+export const fetchMeApi = async (): Promise<User> => {
+  const response = await api.get<{ usuario: User }>('/me');
+  return response.data.usuario;
+};
+
+export const logoutApi = async (token?: string): Promise<void> => {
   try {
-    await api.post('/logout');
+    await api.post(
+      '/logout',
+      {},
+      token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
+    );
   } catch {
     // Ignore error if token is expired or invalid
   }

@@ -324,3 +324,51 @@ html.dark ::-webkit-scrollbar-thumb {
 .glow-cyan {
   background: radial-gradient(circle, rgba(0, 194, 224, 0.22) 0%, rgba(0, 119, 212, 0.08) 50%, transparent 75%);
 }
+
+/* Hide scrollbars cleanly on horizontal carousels */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* ==========================================================================
+   LANDING PAGE FULL-VIEWPORT (100dvh) & SCROLL SNAP SYSTEM
+   ========================================================================== */
+html.landing-snap {
+  scroll-snap-type: y mandatory;
+  scroll-padding-top: 0px;
+}
+
+@media (max-height: 619px) {
+  html.landing-snap {
+    scroll-snap-type: y proximity;
+  }
+}
+
+.landing-section {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: calc(var(--navbar-height, 68px) + 0.75rem);
+  padding-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+@media (min-height: 620px) {
+  .landing-section {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  .landing-footer-snap {
+    scroll-snap-align: end;
+  }
+}

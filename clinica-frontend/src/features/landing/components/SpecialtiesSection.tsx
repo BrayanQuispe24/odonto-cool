@@ -122,39 +122,39 @@ export const SpecialtiesSection: React.FC<SpecialtiesSectionProps> = ({
   }, [isHovered]);
 
   return (
-    <section id="especialidades" className="py-16 sm:py-24 relative bg-dark-bg text-white border-b border-secondary/15 overflow-hidden">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 relative">
+    <section id="especialidades" className="landing-section relative bg-dark-bg text-white border-b border-secondary/15">
+      <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 relative flex flex-col justify-center">
         {/* Section Header */}
-        <div className="reveal text-center max-w-[720px] mx-auto mb-8 sm:mb-12">
-          <h2 className="font-display text-2xl sm:text-4xl lg:text-[3.2rem] font-extrabold text-white mt-2 sm:mt-3 mb-3 sm:mb-4 tracking-tight leading-tight">
+        <div className="reveal text-center max-w-[720px] mx-auto mb-4 sm:mb-6">
+          <h2 className="font-display text-2xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-white mb-2 sm:mb-3 tracking-tight leading-tight">
             Tratamientos Odontológicos de Alta Gama
           </h2>
-          <p className="text-sm sm:text-base md:text-lg font-bold text-slate-200 leading-relaxed">
+          <p className="text-xs sm:text-sm md:text-base font-bold text-slate-200 leading-relaxed">
             Explora todas nuestras especialidades clínicas. Soluciones personalizadas para tu salud dental.
           </p>
         </div>
 
-        {/* Carousel Navigation Buttons (Desktop) */}
-        <div className="hidden md:flex justify-end gap-3 mb-4 pr-2">
+        {/* Carousel Navigation Buttons */}
+        <div className="flex justify-end gap-2.5 sm:gap-3 mb-3 sm:mb-4 pr-1 sm:pr-2">
           <button
             onClick={rotateLeft}
-            className="w-12 h-12 rounded-full bg-dark-surface hover:bg-[#0077D4] text-white border border-primary/30 flex items-center justify-center transition-all shadow-lg hover:shadow-cyan-500/20"
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-dark-surface hover:bg-[#0077D4] text-white border border-primary/30 flex items-center justify-center transition-all shadow-lg hover:shadow-cyan-500/20 cursor-pointer"
             aria-label="Ver tratamientos anteriores"
           >
-            <ChevronLeft size={24} />
+            <ChevronLeft size={22} />
           </button>
           <button
             onClick={rotateRight}
-            className="w-12 h-12 rounded-full bg-dark-surface hover:bg-[#0077D4] text-white border border-primary/30 flex items-center justify-center transition-all shadow-lg hover:shadow-cyan-500/20"
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-dark-surface hover:bg-[#0077D4] text-white border border-primary/30 flex items-center justify-center transition-all shadow-lg hover:shadow-cyan-500/20 cursor-pointer"
             aria-label="Ver siguientes tratamientos"
           >
-            <ChevronRight size={24} />
+            <ChevronRight size={22} />
           </button>
         </div>
 
         {/* Carousel Viewport (Hides overflowing cards) */}
         <div 
-          className="overflow-hidden pb-8 relative z-10"
+          className="overflow-hidden py-2 pb-4 relative z-10"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
@@ -168,12 +168,12 @@ export const SpecialtiesSection: React.FC<SpecialtiesSectionProps> = ({
               willChange: 'transform'
             }}
           >
-            {cardsQueue.map((card, idx) => {
+            {cardsQueue.map((card) => {
               const isDark = card.cardVariant === 'dark';
               return (
                 <div
                   key={card.id}
-                  className={`shrink-0 w-[85vw] md:w-[45vw] lg:w-[350px] rounded-2xl sm:rounded-3xl p-6 sm:p-8 flex flex-col justify-between min-h-[320px] transition-all duration-300 hover:-translate-y-2 relative group ${
+                  className={`shrink-0 w-[85vw] md:w-[45vw] lg:w-[350px] rounded-2xl sm:rounded-3xl p-5 sm:p-7 flex flex-col justify-between min-h-[260px] sm:min-h-[300px] max-h-[50vh] transition-all duration-300 hover:-translate-y-1.5 relative group ${
                     isDark
                       ? 'bg-dark-surface text-white border border-secondary/20 shadow-xl shadow-black/20'
                       : 'bg-gradient-to-br from-[#0840A8] to-[#0077D4] text-white shadow-xl shadow-[#0840A8]/30'
@@ -184,15 +184,15 @@ export const SpecialtiesSection: React.FC<SpecialtiesSectionProps> = ({
                   <div>
                     <Badge
                       variant={card.badgeType === 'teal' ? 'teal' : 'dark'}
-                      className="mb-4 sm:mb-5"
+                      className="mb-3 sm:mb-4"
                     >
                       {card.badge}
                     </Badge>
-                    <h3 className="font-display text-xl sm:text-2xl font-bold leading-tight mb-3">
+                    <h3 className="font-display text-lg sm:text-xl font-bold leading-tight mb-2 line-clamp-2">
                       {card.title}
                     </h3>
                     <p
-                      className={`text-sm mt-3 leading-relaxed ${
+                      className={`text-xs sm:text-sm mt-2 leading-relaxed line-clamp-4 ${
                         isDark ? 'text-cyan-100/90' : 'text-white/90'
                       }`}
                     >
@@ -200,15 +200,15 @@ export const SpecialtiesSection: React.FC<SpecialtiesSectionProps> = ({
                     </p>
                   </div>
 
-                  <div className="flex flex-col gap-3 mt-8 pt-5 border-t border-white/15">
+                  <div className="flex flex-col gap-2 mt-5 pt-4 border-t border-white/15">
                     {card.precio !== undefined && card.precio !== null && (
-                      <div className="flex justify-between items-center text-sm">
+                      <div className="flex justify-between items-center text-xs sm:text-sm">
                         <span className="text-white/70 font-medium">Precio de referencia:</span>
                         <span className="font-bold text-white">${Number(card.precio).toFixed(2)}</span>
                       </div>
                     )}
                     {card.duracion !== undefined && card.duracion !== null && (
-                      <div className="flex justify-between items-center text-sm">
+                      <div className="flex justify-between items-center text-xs sm:text-sm">
                         <span className="text-white/70 font-medium">Tiempo aprox.:</span>
                         <span className="font-semibold text-white">{card.duracion} min</span>
                       </div>

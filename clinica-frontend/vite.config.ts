@@ -1,5 +1,4 @@
-import react, { reactCompilerPreset } from '@vitejs/plugin-react'
-import babel from '@rolldown/plugin-babel'
+import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
@@ -8,13 +7,21 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
     react(),
-    babel({ 
-      presets: [reactCompilerPreset()],
-      exclude: [/node_modules\/@fullcalendar/]
-    })
   ],
+  server: {
+    host: 'localhost',
+    port: 5173,
+  },
+  resolve: {
+    dedupe: ['react', 'react-dom', 'react/jsx-runtime'],
+  },
   optimizeDeps: {
+    entries: ['src/**/*.{ts,tsx}'],
     include: [
+      'react',
+      'react-dom',
+      'react/jsx-runtime',
+      'lucide-react',
       '@fullcalendar/react', 
       '@fullcalendar/core', 
       '@fullcalendar/daygrid', 

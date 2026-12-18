@@ -124,7 +124,7 @@ export const DashboardSidebar: React.FC = () => {
     } catch {
       // Safe fallback
     } finally {
-      logout();
+      logout(true);
       toast.success('Sesión cerrada correctamente');
       navigate('/login');
     }

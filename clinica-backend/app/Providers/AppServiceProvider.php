@@ -3,7 +3,10 @@
 namespace App\Providers;
 
 use App\Policies\AuthPolicy;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -23,6 +26,11 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(\App\Models\BoletaServicioPrestado::class, \App\Policies\BoletaPolicy::class);
         Gate::policy(\App\Models\Proforma::class, \App\Policies\ProformaPolicy::class);
+
+        RateLimiter::for('login', function (Request $request) {
+            $email = strtolower((string) $request->input('email'));
+            return Limit::perMinute(5)->by($email . '|' . $request->ip());
+        });
 
         if (config('app.env') === 'production') {
             \Illuminate\Support\Facades\URL::forceScheme('https');

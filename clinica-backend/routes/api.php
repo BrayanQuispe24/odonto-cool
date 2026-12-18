@@ -22,7 +22,7 @@ use App\Http\Controllers\Api\LandingSettingController;
 use App\Http\Controllers\Api\LandingFaqController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 // Public or CORS-enabled file stream for 3D GLB models
 Route::get('/modelos-3d/{id}/file', [Modelo3DController::class, 'getFile']);
@@ -46,10 +46,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/register', [AuthController::class, 'register']);
 
-    Route::get('/dashboard/admin-stats', [DashboardController::class, 'adminStats']);
-    Route::get('/dashboard/doctor-stats', [DashboardController::class, 'doctorStats']);
-
-    Route::get('/reportes/financiero', [ReporteController::class, 'financiero']);
+    Route::middleware('role:Doctor,Administrador')->group(function () {
+        Route::get('/dashboard/doctor-stats', [DashboardController::class, 'doctorStats']);
+        Route::get('/pacientes/{paciente}/antecedentes', [AntecedenteController::class, 'show']);
+        Route::put('/pacientes/{paciente}/antecedentes', [AntecedenteController::class, 'update']);
+    });
 
     Route::get('/me', [UserController::class, 'me']);
     Route::put('/me', [UserController::class, 'updateMe']);
@@ -59,14 +60,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/roles', [RolController::class, 'index']);
 
     Route::apiResource('doctores', DoctorController::class);
-    Route::put('/doctores/{id}/toggle-landing', [DoctorController::class, 'toggleLanding']);
 
     Route::apiResource('pacientes', PacienteController::class);
     Route::get('/citas/disponibilidad', [CitaController::class, 'disponibilidad']);
     Route::apiResource('citas', CitaController::class);
 
     Route::apiResource('servicios', ServicioController::class);
-    Route::put('/servicios/{id}/toggle-landing', [ServicioController::class, 'toggleLanding']);
     Route::apiResource('dientes', DienteController::class);
 
     Route::apiResource('boletas', BoletaServicioPrestadoController::class);
@@ -78,9 +77,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('proformas', ProformaController::class);
     Route::put('/proformas/{proforma}/cambiar-estado', [ProformaController::class, 'cambiarEstado']);
 
-    Route::get('/pacientes/{paciente}/antecedentes', [AntecedenteController::class, 'show']);
-    Route::put('/pacientes/{paciente}/antecedentes', [AntecedenteController::class, 'update']);
-
     Route::apiResource('sucursales', SucursalController::class);
     Route::post('/sucursales/{sucursale}/asignar-doctor', [SucursalController::class, 'assignDoctor']);
 
@@ -88,19 +84,27 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('expedientes', ExpedienteController::class);
 
-    // Consejos (Articles/Tips)
     Route::get('/consejos', [ConsejoController::class, 'index']);
-    Route::post('/consejos', [ConsejoController::class, 'store']);
-    Route::put('/consejos/{id}', [ConsejoController::class, 'update']);
-    Route::delete('/consejos/{id}', [ConsejoController::class, 'destroy']);
 
-    // Configuración de Landing Page (Admin)
-    Route::get('/landing-settings', [LandingSettingController::class, 'index']);
-    Route::post('/landing-settings', [LandingSettingController::class, 'update']);
-    Route::apiResource('landing-faqs', LandingFaqController::class);
+    // Rutas exclusivas para Administradores
+    Route::middleware('role:Administrador')->group(function () {
+        Route::get('/dashboard/admin-stats', [DashboardController::class, 'adminStats']);
+        Route::get('/reportes/financiero', [ReporteController::class, 'financiero']);
 
-    // Módulo de Backups (Solo Administradores)
-    Route::middleware([\App\Http\Middleware\EnsureIsAdmin::class])->group(function () {
+        Route::put('/doctores/{id}/toggle-landing', [DoctorController::class, 'toggleLanding']);
+        Route::put('/servicios/{id}/toggle-landing', [ServicioController::class, 'toggleLanding']);
+
+        // Consejos (Articles/Tips) - Gestión
+        Route::post('/consejos', [ConsejoController::class, 'store']);
+        Route::put('/consejos/{id}', [ConsejoController::class, 'update']);
+        Route::delete('/consejos/{id}', [ConsejoController::class, 'destroy']);
+
+        // Configuración de Landing Page (Admin)
+        Route::get('/landing-settings', [LandingSettingController::class, 'index']);
+        Route::post('/landing-settings', [LandingSettingController::class, 'update']);
+        Route::apiResource('landing-faqs', LandingFaqController::class);
+
+        // Módulo de Backups
         Route::get('/backups', [BackupController::class, 'index']);
         Route::post('/backups/create', [BackupController::class, 'store']);
         Route::post('/backups/upload', [BackupController::class, 'upload']);

@@ -17,6 +17,12 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let unauthorizedHandler: (() => void) | null = null;
+
+export const setUnauthorizedHandler = (handler: () => void) => {
+  unauthorizedHandler = handler;
+};
+
 // Interceptor de respuesta para manejo de expiración de sesión (401)
 api.interceptors.response.use(
   (response) => response,
@@ -26,11 +32,14 @@ api.interceptors.response.use(
       const isPublicRoute = currentPath === '/' || currentPath === '/login';
 
       if (localStorage.getItem('access_token')) {
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('user_data');
+        if (unauthorizedHandler) {
+          unauthorizedHandler();
+        } else {
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('user_data');
+        }
         if (!isPublicRoute) {
           toast.error('Tu sesión ha expirado o es inválida. Por favor, ingresa nuevamente.');
-          window.location.href = '/login';
         }
       }
     }

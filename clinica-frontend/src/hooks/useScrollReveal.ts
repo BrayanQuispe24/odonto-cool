@@ -15,16 +15,26 @@ export const useScrollReveal = () => {
       elements.forEach((el) => {
         const rect = el.getBoundingClientRect();
         const elHeight = rect.height || 100;
+        const parentSection = el.closest<HTMLElement>('.landing-section');
+        const sectionRect = parentSection ? parentSection.getBoundingClientRect() : null;
 
-        // Entry progress: 0 when rect.top is at windowHeight, 1 when rect.top is at windowHeight * 0.50
-        const entryProgress = Math.min(
-          Math.max((windowHeight - rect.top) / (windowHeight * 0.50), 0),
-          1
-        );
+        // Element-level entry: reaches 1 when rect.top <= windowHeight * 0.65
+        const rawEntry = (windowHeight - rect.top) / (windowHeight * 0.35);
 
-        // Exit progress: 0 when rect.bottom is at windowHeight * 0.20, 1 when rect.bottom is at -elHeight * 0.3
-        const exitThreshold = windowHeight * 0.20;
-        const exitProgress = rect.bottom < exitThreshold
+        // Section-level boost: ensures bottom elements inside a snapped 100dvh section reach 1
+        const sectionEntry = sectionRect
+          ? (windowHeight * 0.45 - sectionRect.top) / (windowHeight * 0.37)
+          : 0;
+
+        const entryProgress = Math.min(Math.max(rawEntry, sectionEntry, 0), 1);
+
+        // Prevent top elements from fading out while their parent 100dvh section is docked
+        const isSectionDocked = sectionRect
+          ? sectionRect.top >= -windowHeight * 0.08 && sectionRect.top <= windowHeight * 0.08
+          : false;
+
+        const exitThreshold = windowHeight * 0.16;
+        const exitProgress = !isSectionDocked && rect.bottom < exitThreshold
           ? Math.min(Math.max((exitThreshold - rect.bottom) / (exitThreshold + elHeight * 0.3), 0), 1)
           : 0;
 

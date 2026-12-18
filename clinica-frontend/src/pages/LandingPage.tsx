@@ -23,6 +23,14 @@ export const LandingPage: React.FC = () => {
   // Initialize IntersectionObserver scroll reveal animations
   useScrollReveal();
 
+  // Enable full-viewport scroll snapping only while LandingPage is mounted
+  useEffect(() => {
+    document.documentElement.classList.add('landing-snap');
+    return () => {
+      document.documentElement.classList.remove('landing-snap');
+    };
+  }, []);
+
   useEffect(() => {
     const loadSettings = async () => {
       try {

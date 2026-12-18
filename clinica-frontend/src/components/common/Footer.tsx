@@ -2,7 +2,7 @@ import React from 'react';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-[#000E24] text-white pt-20 pb-24 border-t border-secondary/20 relative" id="faq">
+    <footer className="landing-footer-snap bg-[#000E24] text-white pt-16 pb-20 border-t border-secondary/20 relative" id="footer">
       <div className="max-w-[1200px] mx-auto px-6">
         {/* Brand Logo & Title Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6">

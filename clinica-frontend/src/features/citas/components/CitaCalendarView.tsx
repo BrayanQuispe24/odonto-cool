@@ -1,4 +1,3 @@
-"use no memo";
 import React, { useMemo, useRef } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';

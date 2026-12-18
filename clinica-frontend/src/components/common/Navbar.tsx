@@ -1,27 +1,48 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { LogIn, LayoutDashboard, LogOut } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { useAuthStore } from '../../features/auth/store/authStore';
 
 import type { AnuncioTopConfig } from '../../features/landing-config/types/landingConfig';
 
 interface NavbarProps {
-  onOpenModal: () => void;
+  onOpenModal?: () => void;
   onToggleMobileMenu: () => void;
   isMobileMenuOpen: boolean;
   anuncio?: AnuncioTopConfig;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
-  onOpenModal,
   onToggleMobileMenu,
   isMobileMenuOpen,
   anuncio,
 }) => {
+  const headerRef = useRef<HTMLElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState('hero');
   const { isAuthenticated, logout } = useAuthStore();
+
+  useEffect(() => {
+    const headerEl = headerRef.current;
+    if (!headerEl) return;
+
+    const updateNavbarHeight = () => {
+      const height = headerEl.getBoundingClientRect().height;
+      if (height > 0) {
+        document.documentElement.style.setProperty('--navbar-height', `${Math.ceil(height)}px`);
+      }
+    };
+
+    updateNavbarHeight();
+    const resizeObserver = new ResizeObserver(updateNavbarHeight);
+    resizeObserver.observe(headerEl);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, [anuncio?.activo, anuncio?.mensaje]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -31,8 +52,8 @@ export const Navbar: React.FC<NavbarProps> = ({
       setScrollProgress(progress);
       setIsScrolled(scrollTop > 30);
 
-      const sections = ['hero', 'especialidades', 'tecnologia', 'especialistas', 'faq'];
-      const scrollPosition = window.scrollY + 200;
+      const sections = ['hero', 'especialidades', 'especialistas', 'tecnologia', 'historias', 'faq'];
+      const scrollPosition = window.scrollY + window.innerHeight * 0.35;
 
       for (const sectionId of sections) {
         const element = document.getElementById(sectionId);
@@ -47,20 +68,23 @@ export const Navbar: React.FC<NavbarProps> = ({
       }
     };
 
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const navLinks = [
     { href: '#hero', label: 'Inicio', id: 'hero' },
     { href: '#especialidades', label: 'Tratamientos', id: 'especialidades' },
-    { href: '#tecnologia', label: 'Tecnología', id: 'tecnologia' },
     { href: '#especialistas', label: 'Especialistas', id: 'especialistas' },
+    { href: '#tecnologia', label: 'Tecnología', id: 'tecnologia' },
+    { href: '#historias', label: 'Consejos', id: 'historias' },
     { href: '#faq', label: 'Preguntas', id: 'faq' },
   ];
 
   return (
     <header
+      ref={headerRef}
       className={`fixed top-0 left-0 w-full z-[1000] bg-[#001433]/90 dark:bg-[#001026]/90 backdrop-blur-xl border-b border-secondary/30 transition-all duration-300 ${
         isScrolled ? 'shadow-[0_12px_40px_rgba(0,10,36,0.6)] bg-[#000E24]/95 border-b border-secondary/45' : 'shadow-[0_8px_32px_rgba(0,16,41,0.4)]'
       }`}
@@ -96,7 +120,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <span>ODONTO COOL</span>
         </a>
 
-        <nav className="hidden lg:flex items-center gap-6 xl:gap-8 ml-8 xl:ml-14">
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-7 ml-6 xl:ml-10">
           {navLinks.map((link) => {
             const isActive = activeSection === link.id;
             return (
@@ -118,29 +142,32 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        <div className="hidden sm:flex items-center gap-3.5 shrink-0 ml-auto">
+        <div className="hidden sm:flex items-center gap-3 shrink-0 ml-auto">
           {isAuthenticated ? (
             <>
               <Link to="/dashboard">
-                <Button variant="secondary" className="border-secondary/40 text-white bg-white/10 hover:bg-white/20 font-semibold">
-                  Dashboard 👤
+                <Button variant="teal" className="gap-2">
+                  <LayoutDashboard size={15} />
+                  <span>Dashboard</span>
                 </Button>
               </Link>
-              <Button variant="dark" onClick={logout}>
-                Salir
+              <Button
+                variant="dark"
+                onClick={logout}
+                className="gap-1.5 bg-white/10 hover:bg-white/20 border-secondary/30"
+              >
+                <LogOut size={15} />
+                <span>Salir</span>
               </Button>
             </>
           ) : (
             <Link to="/login">
-              <Button variant="secondary" className="border-secondary/40 text-white bg-white/10 hover:bg-white/20 font-semibold">
-                Acceso 🔑
+              <Button variant="teal" className="gap-2 px-4">
+                <LogIn size={15} />
+                <span>Acceso</span>
               </Button>
             </Link>
           )}
-
-          <Button onClick={onOpenModal}>
-            Agendar Cita ➔
-          </Button>
         </div>
 
         <button

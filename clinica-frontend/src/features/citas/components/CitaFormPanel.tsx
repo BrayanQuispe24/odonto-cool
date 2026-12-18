@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Calendar,
   Clock,
@@ -12,6 +12,8 @@ import {
   PlusCircle,
   Edit3,
   RotateCcw,
+  Search,
+  X,
 } from 'lucide-react';
 import type { Cita, CitaFormData, CitaEstado } from '../types/cita';
 import type { Doctor } from '../../doctors/types/doctor';
@@ -29,6 +31,28 @@ interface CitaFormPanelProps {
   onCancelEdit?: () => void;
 }
 
+const timeToMinutes = (timeStr: string): number => {
+  const [h, m] = timeStr.slice(0, 5).split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return 0;
+  return h * 60 + m;
+};
+
+const minutesToTime = (totalMins: number): string => {
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.round(totalMins)));
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+};
+
+const parseSucursalRange = (rangeStr?: string): { start: number; end: number } => {
+  if (!rangeStr) return { start: 8 * 60, end: 20 * 60 };
+  const matches = rangeStr.match(/\d{2}:\d{2}/g);
+  if (!matches || matches.length < 2) return { start: 8 * 60, end: 20 * 60 };
+  const start = timeToMinutes(matches[0]);
+  const end = timeToMinutes(matches[1]);
+  return end > start ? { start, end } : { start: 8 * 60, end: 20 * 60 };
+};
+
 export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
   onSubmit,
   cita,
@@ -43,12 +67,16 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
 
   const [doctorId, setDoctorId] = useState<number | ''>('');
   const [pacienteId, setPacienteId] = useState<number | ''>('');
+  const [patientSearch, setPatientSearch] = useState('');
+  const [isPatientDropdownOpen, setIsPatientDropdownOpen] = useState(false);
+  const patientComboboxRef = useRef<HTMLDivElement>(null);
   const [isUnregisteredPatient, setIsUnregisteredPatient] = useState(false);
   const [nombreUnregistered, setNombreUnregistered] = useState('');
   const [sucursalId, setSucursalId] = useState<number | ''>('');
   const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]);
   const [horaInicio, setHoraInicio] = useState('09:00');
   const [horaFin, setHoraFin] = useState('09:30');
+  const [durationPreset, setDurationPreset] = useState<number | null>(30);
   const [estado, setEstado] = useState<CitaEstado>('confirmada');
 
   const [disponibilidad, setDisponibilidad] = useState<DisponibilidadResponse | null>(null);
@@ -62,10 +90,13 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
     setFecha(today);
     setHoraInicio('09:00');
     setHoraFin('09:30');
+    setDurationPreset(30);
     setEstado('confirmada');
     setIsUnregisteredPatient(false);
     setNombreUnregistered('');
     setPacienteId('');
+    setPatientSearch('');
+    setIsPatientDropdownOpen(false);
 
     let defaultDoctorId: number | '' = '';
     if (isDoctorRole && user?.id) {
@@ -102,10 +133,13 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
           if (cita.paciente_id) {
             setIsUnregisteredPatient(false);
             setPacienteId(cita.paciente_id);
+            const matched = pList.find((p) => p.id === cita.paciente_id);
+            setPatientSearch(matched ? `${matched.nombre} ${matched.apellido} (${matched.codigo_paciente})` : '');
             setNombreUnregistered('');
           } else {
             setIsUnregisteredPatient(true);
             setPacienteId('');
+            setPatientSearch('');
             setNombreUnregistered(cita.nombre_paciente_unregistered || '');
           }
         } else {
@@ -199,9 +233,181 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
     }
   };
 
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        patientComboboxRef.current &&
+        !patientComboboxRef.current.contains(event.target as Node)
+      ) {
+        setIsPatientDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const filteredPacientes = useMemo(() => {
+    const query = patientSearch.trim().toLowerCase();
+    if (!query) return pacientes;
+    return pacientes.filter((p) => {
+      const fullName = `${p.nombre} ${p.apellido}`.toLowerCase();
+      const code = (p.codigo_paciente || '').toLowerCase();
+      const phone = (p.celular || '').toLowerCase();
+      return fullName.includes(query) || code.includes(query) || phone.includes(query);
+    });
+  }, [pacientes, patientSearch]);
+
+  const handleSelectPaciente = (p: Paciente) => {
+    setPacienteId(p.id);
+    setPatientSearch(`${p.nombre} ${p.apellido} (${p.codigo_paciente})`);
+    setIsPatientDropdownOpen(false);
+  };
+
+  const handleClearPaciente = () => {
+    setPacienteId('');
+    setPatientSearch('');
+    setIsPatientDropdownOpen(true);
+  };
+
+  const isInvalidTimeRange = timeToMinutes(horaFin) <= timeToMinutes(horaInicio);
+
+  const timelineData = useMemo(() => {
+    const { start: dayStart, end: dayEnd } = parseSucursalRange(disponibilidad?.horario_sucursal);
+    const totalMinutes = Math.max(dayEnd - dayStart, 60);
+
+    const occupied = (disponibilidad?.citas_ocupadas || [])
+      .map((c) => ({
+        id: c.id,
+        paciente: c.paciente,
+        hora_inicio: c.hora_inicio.slice(0, 5),
+        hora_fin: c.hora_fin.slice(0, 5),
+        start: Math.max(dayStart, timeToMinutes(c.hora_inicio)),
+        end: Math.min(dayEnd, timeToMinutes(c.hora_fin)),
+      }))
+      .filter((c) => c.end > c.start)
+      .sort((a, b) => a.start - b.start);
+
+    type Segment =
+      | { type: 'free'; start: number; end: number }
+      | { type: 'busy'; start: number; end: number; id: number; paciente: string; hora_inicio: string; hora_fin: string };
+
+    const segments: Segment[] = [];
+    let cursor = dayStart;
+
+    for (const item of occupied) {
+      if (item.start > cursor) {
+        segments.push({ type: 'free', start: cursor, end: item.start });
+      }
+      if (item.end > cursor) {
+        segments.push({
+          type: 'busy',
+          start: Math.max(cursor, item.start),
+          end: item.end,
+          id: item.id,
+          paciente: item.paciente,
+          hora_inicio: item.hora_inicio,
+          hora_fin: item.hora_fin,
+        });
+        cursor = item.end;
+      }
+    }
+
+    if (cursor < dayEnd) {
+      segments.push({ type: 'free', start: cursor, end: dayEnd });
+    }
+
+    const selStart = timeToMinutes(horaInicio);
+    const selEnd = timeToMinutes(horaFin);
+    const clampedSelStart = Math.max(dayStart, Math.min(dayEnd, selStart));
+    const clampedSelEnd = Math.max(clampedSelStart, Math.min(dayEnd, selEnd));
+
+    const ticks: number[] = [];
+    for (let t = dayStart; t <= dayEnd; t += 120) {
+      ticks.push(t);
+    }
+    if (ticks[ticks.length - 1] !== dayEnd) {
+      ticks.push(dayEnd);
+    }
+
+    return {
+      dayStart,
+      dayEnd,
+      totalMinutes,
+      segments,
+      ticks,
+      selectionLeftPct: ((clampedSelStart - dayStart) / totalMinutes) * 100,
+      selectionWidthPct: ((clampedSelEnd - clampedSelStart) / totalMinutes) * 100,
+    };
+  }, [disponibilidad, horaInicio, horaFin]);
+
+  const handleSelectDuration = (mins: number) => {
+    setDurationPreset(mins);
+    const startMins = timeToMinutes(horaInicio);
+    setHoraFin(minutesToTime(startMins + mins));
+  };
+
+  const handleHoraInicioChange = (newStart: string) => {
+    setHoraInicio(newStart);
+    if (durationPreset && newStart) {
+      setHoraFin(minutesToTime(timeToMinutes(newStart) + durationPreset));
+    }
+  };
+
+  const handleHoraFinChange = (newEnd: string) => {
+    setHoraFin(newEnd);
+    const diff = timeToMinutes(newEnd) - timeToMinutes(horaInicio);
+    setDurationPreset([30, 45, 60].includes(diff) ? diff : null);
+  };
+
+  const handleTimelineSegmentClick = (
+    e: React.MouseEvent<HTMLButtonElement>,
+    segStart: number,
+    segEnd: number
+  ) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = rect.width > 0 ? Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) : 0;
+    const rawMinute = segStart + ratio * (segEnd - segStart);
+    // Snap to 15-minute increments while staying inside the free gap
+    const duration = durationPreset || Math.max(15, timeToMinutes(horaFin) - timeToMinutes(horaInicio)) || 30;
+    const maxStart = Math.max(segStart, segEnd - Math.min(duration, segEnd - segStart));
+    const snappedStart = Math.max(segStart, Math.min(maxStart, Math.floor(rawMinute / 15) * 15));
+    const endMins = Math.min(segEnd, snappedStart + duration);
+
+    setHoraInicio(minutesToTime(snappedStart));
+    setHoraFin(minutesToTime(endMins));
+  };
+
+  const handleSelectNextFreeSlot = () => {
+    const duration = durationPreset || Math.max(15, timeToMinutes(horaFin) - timeToMinutes(horaInicio)) || 30;
+    const freeSeg = timelineData.segments.find(
+      (s) => s.type === 'free' && s.end - s.start >= duration
+    );
+    if (freeSeg) {
+      setHoraInicio(minutesToTime(freeSeg.start));
+      setHoraFin(minutesToTime(freeSeg.start + duration));
+    }
+  };
+
+  const nextFreeSlotStart = useMemo(() => {
+    const duration = durationPreset || Math.max(15, timeToMinutes(horaFin) - timeToMinutes(horaInicio)) || 30;
+    const freeSeg = timelineData.segments.find(
+      (s) => s.type === 'free' && s.end - s.start >= duration
+    );
+    return freeSeg ? minutesToTime(freeSeg.start) : null;
+  }, [timelineData.segments, durationPreset, horaInicio, horaFin]);
+
+  const hourlySlots = useMemo(() => {
+    const slots: number[] = [];
+    for (let t = timelineData.dayStart; t < timelineData.dayEnd; t += 60) {
+      slots.push(t);
+    }
+    return slots;
+  }, [timelineData.dayStart, timelineData.dayEnd]);
+
   const isFormDisabled =
     isSubmitting ||
     (!isDoctorRole && !cita) ||
+    isInvalidTimeRange ||
     (disponibilidad !== null && !disponibilidad.disponible);
 
   return (
@@ -269,6 +475,8 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
                     onChange={(e) => {
                       setIsUnregisteredPatient(e.target.checked);
                       setPacienteId('');
+                      setPatientSearch('');
+                      setIsPatientDropdownOpen(false);
                       setNombreUnregistered('');
                     }}
                     className="rounded border-slate-300 text-primary focus:ring-primary"
@@ -287,19 +495,69 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
                   className="w-full px-2.5 py-1.5 rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-primary-dark dark:text-white text-small font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               ) : (
-                <select
-                  value={pacienteId}
-                  onChange={(e) => setPacienteId(e.target.value ? Number(e.target.value) : '')}
-                  required={!isUnregisteredPatient}
-                  className="w-full px-2.5 py-1.5 rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-primary-dark dark:text-white text-small font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-                >
-                  <option value="">-- Seleccionar Paciente --</option>
-                  {pacientes.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre} {p.apellido} ({p.codigo_paciente})
-                    </option>
-                  ))}
-                </select>
+                <div ref={patientComboboxRef} className="relative">
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                      <Search size={13} />
+                    </div>
+                    <input
+                      type="text"
+                      value={patientSearch}
+                      onFocus={() => setIsPatientDropdownOpen(true)}
+                      onChange={(e) => {
+                        setPatientSearch(e.target.value);
+                        if (pacienteId) setPacienteId('');
+                        setIsPatientDropdownOpen(true);
+                      }}
+                      placeholder="Buscar paciente por nombre, código o celular..."
+                      className="w-full pl-8 pr-7 py-1.5 rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-primary-dark dark:text-white text-small font-medium placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                    />
+                    {(patientSearch || pacienteId) && (
+                      <button
+                        type="button"
+                        onClick={handleClearPaciente}
+                        title="Limpiar selección"
+                        className="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+
+                  {isPatientDropdownOpen && (
+                    <div className="absolute z-30 mt-1 w-full max-h-52 overflow-y-auto rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-surface shadow-sm divide-y divide-slate-100 dark:divide-slate-800">
+                      {filteredPacientes.length === 0 ? (
+                        <div className="px-3 py-2.5 text-tiny text-slate-500 dark:text-slate-400">
+                          No se encontraron pacientes registrados.
+                        </div>
+                      ) : (
+                        filteredPacientes.map((p) => {
+                          const isSelected = pacienteId === p.id;
+                          return (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => handleSelectPaciente(p)}
+                              className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 text-small cursor-pointer transition-colors ${
+                                isSelected
+                                  ? 'bg-[#0077D4]/10 dark:bg-[#0077D4]/30 text-primary dark:text-secondary font-bold'
+                                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-dark-bg/70 font-medium'
+                              }`}
+                            >
+                              <span className="truncate">
+                                {p.nombre} {p.apellido}
+                              </span>
+                              <span className="text-tiny font-mono text-slate-500 dark:text-slate-400 shrink-0">
+                                {p.codigo_paciente}
+                                {p.celular ? ` • ${p.celular}` : ''}
+                              </span>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
 
@@ -364,35 +622,66 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
               />
             </div>
 
-            {/* Horarios */}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-small font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <Clock size={11} className="text-primary" />
-                  Hora Inicio <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="time"
-                  value={horaInicio}
-                  onChange={(e) => setHoraInicio(e.target.value)}
-                  required
-                  className="w-full px-2.5 py-1.5 rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-primary-dark dark:text-white text-small font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-                />
+            {/* Horarios + Duración rápida integrada en el label */}
+            <div className="space-y-1">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-small font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
+                    <Clock size={11} className="text-primary" />
+                    Hora Inicio <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="time"
+                    value={horaInicio}
+                    onChange={(e) => handleHoraInicioChange(e.target.value)}
+                    required
+                    className="w-full px-2.5 py-1.5 rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-primary-dark dark:text-white text-small font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <label className="text-small font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                      <Clock size={11} className="text-primary" />
+                      Hora Fin <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="flex items-center gap-0.5">
+                      {[30, 45, 60].map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          onClick={() => handleSelectDuration(mins)}
+                          title={`Duración rápida: ${mins} minutos`}
+                          className={`px-1.5 py-0.5 rounded-sm text-[10px] leading-none font-bold border transition-colors cursor-pointer ${
+                            durationPreset === mins
+                              ? 'bg-[#0077D4] border-[#0077D4] text-white'
+                              : 'bg-white dark:bg-dark-bg border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-primary'
+                          }`}
+                        >
+                          {mins}m
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <input
+                    type="time"
+                    value={horaFin}
+                    onChange={(e) => handleHoraFinChange(e.target.value)}
+                    required
+                    className={`w-full px-2.5 py-1.5 rounded-sm border bg-white dark:bg-dark-bg text-primary-dark dark:text-white text-small font-medium focus:outline-none focus:ring-1 ${
+                      isInvalidTimeRange
+                        ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500'
+                        : 'border-slate-300 dark:border-slate-700 focus:border-primary focus:ring-primary'
+                    }`}
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-small font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <Clock size={11} className="text-primary" />
-                  Hora Fin <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="time"
-                  value={horaFin}
-                  onChange={(e) => setHoraFin(e.target.value)}
-                  required
-                  className="w-full px-2.5 py-1.5 rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-primary-dark dark:text-white text-small font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-                />
-              </div>
+              {isInvalidTimeRange && (
+                <p className="text-tiny font-semibold text-rose-600 dark:text-rose-400">
+                  La hora de fin debe ser mayor a la hora de inicio.
+                </p>
+              )}
             </div>
 
             {/* Estado */}
@@ -419,6 +708,116 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Interactive Enterprise Timeline Bar (1-click Hourly Blocks + Next Free Slot) */}
+        {doctorId && sucursalId && fecha && (
+          <div className="p-3 rounded-sm bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span className="text-tiny font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Agenda del Día ({minutesToTime(timelineData.dayStart)} - {minutesToTime(timelineData.dayEnd)})
+              </span>
+              {nextFreeSlotStart && (
+                <button
+                  type="button"
+                  onClick={handleSelectNextFreeSlot}
+                  className="px-2.5 py-1 rounded-sm bg-[#0077D4]/10 hover:bg-[#0077D4] text-primary dark:text-secondary hover:text-white border border-primary/30 text-tiny font-bold transition-colors cursor-pointer self-start sm:self-auto"
+                >
+                  Usar próximo libre ({nextFreeSlotStart})
+                </button>
+              )}
+            </div>
+
+            {/* Single-row Hourly Timeline Bar */}
+            <div className="relative h-9 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-surface overflow-hidden">
+              {/* Clickable 1-hour columns with visible labels */}
+              <div className="grid h-full w-full" style={{ gridTemplateColumns: `repeat(${hourlySlots.length}, minmax(0, 1fr))` }}>
+                {hourlySlots.map((slotStart) => {
+                  const slotEnd = Math.min(timelineData.dayEnd, slotStart + 60);
+                  const isFullyBusy = timelineData.segments.some(
+                    (s) => s.type === 'busy' && s.start <= slotStart && s.end >= slotEnd
+                  );
+                  const hourLabel = `${String(Math.floor(slotStart / 60)).padStart(2, '0')}:00`;
+
+                  return (
+                    <button
+                      key={slotStart}
+                      type="button"
+                      disabled={isFullyBusy}
+                      onClick={(e) => handleTimelineSegmentClick(e, slotStart, slotEnd)}
+                      title={isFullyBusy ? `${hourLabel} Ocupado` : `Elegir desde ${hourLabel}`}
+                      className={`h-full border-r border-slate-200 dark:border-slate-700/80 last:border-r-0 text-[10px] font-mono font-semibold flex items-center justify-center transition-colors ${
+                        isFullyBusy
+                          ? 'bg-slate-100 dark:bg-slate-900/50 text-slate-400 cursor-not-allowed'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-[#0077D4]/15 dark:hover:bg-[#0077D4]/25 cursor-pointer'
+                      }`}
+                    >
+                      {String(Math.floor(slotStart / 60)).padStart(2, '0')}h
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Occupied Appointment Overlays */}
+              {timelineData.segments
+                .filter((s): s is Extract<typeof s, { type: 'busy' }> => s.type === 'busy')
+                .map((seg, idx) => {
+                  const leftPct = ((seg.start - timelineData.dayStart) / timelineData.totalMinutes) * 100;
+                  const widthPct = ((seg.end - seg.start) / timelineData.totalMinutes) * 100;
+                  return (
+                    <div
+                      key={`busy-${seg.id}-${idx}`}
+                      style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                      title={`Ocupado: ${seg.hora_inicio} - ${seg.hora_fin} (${seg.paciente})`}
+                      className="absolute top-0 bottom-0 bg-rose-500/30 dark:bg-rose-800/70 border-x border-rose-500/70 cursor-not-allowed flex items-center justify-center overflow-hidden"
+                    >
+                      {widthPct >= 6 && (
+                        <span className="text-[9px] font-mono font-bold text-rose-800 dark:text-rose-200 truncate px-0.5">
+                          Ocup.
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+
+              {/* Current Selection Overlay */}
+              {!isInvalidTimeRange && timelineData.selectionWidthPct > 0 && (
+                <div
+                  style={{
+                    left: `${timelineData.selectionLeftPct}%`,
+                    width: `${timelineData.selectionWidthPct}%`,
+                  }}
+                  className={`absolute top-0 bottom-0 pointer-events-none flex items-center justify-center border-x transition-all duration-150 ${
+                    disponibilidad && !disponibilidad.disponible
+                      ? 'bg-rose-600 border-rose-400 text-white'
+                      : 'bg-[#0077D4] border-[#00C2E0] text-white'
+                  }`}
+                >
+                  {timelineData.selectionWidthPct >= 5 && (
+                    <span className="text-[9px] font-mono font-bold truncate px-1">
+                      {horaInicio}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Compact Legend */}
+            <div className="flex flex-wrap items-center gap-4 pt-1 text-micro text-slate-600 dark:text-slate-400">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#0077D4] inline-block" />
+                Tu cita ({horaInicio} - {horaFin})
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-rose-500/50 border border-rose-500/70 inline-block" />
+                Ocupado ({disponibilidad?.citas_ocupadas?.length ?? 0})
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-white dark:bg-dark-surface border border-slate-300 dark:border-slate-700 inline-block" />
+                Haz clic en una hora para elegirla
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Live Availability verification output */}
         {disponibilidad && (

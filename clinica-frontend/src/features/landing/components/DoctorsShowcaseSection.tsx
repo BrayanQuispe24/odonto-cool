@@ -79,35 +79,35 @@ export const DoctorsShowcaseSection: React.FC<DoctorsShowcaseSectionProps> = ({
   }, [selectedDoctorId, doctorsList]);
 
   return (
-    <section id="especialistas" className="py-16 sm:py-24 bg-[#0840A8] text-white relative">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+    <section id="especialistas" className="landing-section bg-[#0840A8] text-white relative">
+      <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 flex flex-col justify-center">
         {/* Section Header */}
-        <div className="reveal text-center max-w-[720px] mx-auto mb-8 sm:mb-10">
-          <h2 className="font-display text-2xl sm:text-4xl lg:text-[3.2rem] font-extrabold text-white mt-2 sm:mt-3 mb-3 sm:mb-4 tracking-tight leading-tight">
+        <div className="reveal text-center max-w-[720px] mx-auto mb-4 sm:mb-6">
+          <h2 className="font-display text-2xl sm:text-3xl lg:text-[2.6rem] font-extrabold text-white mb-1.5 sm:mb-2 tracking-tight leading-tight">
             Especialistas reconocidos. Atención personalizada.
           </h2>
-          <p className="text-sm sm:text-base md:text-lg text-slate-100 leading-relaxed">
+          <p className="text-xs sm:text-sm md:text-base text-slate-100 leading-relaxed">
             Haz clic en los avatares para conocer el perfil, trayectoria y disponibilidad de cada especialista.
           </p>
         </div>
 
         {/* Doctor Character Showcase Container */}
-        <div className="reveal bg-dark-surface rounded-2xl sm:rounded-3xl p-5 sm:p-10 md:p-12 border border-secondary/20 shadow-xl">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-10 items-center min-h-[360px] sm:min-h-[400px]">
+        <div className="reveal bg-dark-surface rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border border-secondary/20 shadow-xl">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 items-center lg:h-[38vh] lg:min-h-[260px] lg:max-h-[350px]">
             {/* Doctor Info */}
             <div className={`flex flex-col justify-center text-center lg:text-left items-center lg:items-start transition-all duration-700 ease-in-out ${
               isTransitioning ? 'opacity-0 -translate-x-8' : 'opacity-100 translate-x-0'
             }`}>
-              <Badge variant="teal" className="mb-3 sm:mb-4">
+              <Badge variant="teal" className="mb-2 sm:mb-3 max-w-full truncate">
                 {currentDoctor.tag}
               </Badge>
-              <h3 className="font-display text-2xl sm:text-3xl md:text-4xl font-extrabold text-white mt-2 mb-2">
+              <h3 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-white mt-1 mb-1 line-clamp-1">
                 {currentDoctor.name}
               </h3>
-              <div className="text-sm sm:text-base md:text-lg text-secondary font-semibold mb-4 sm:mb-5">
+              <div className="text-xs sm:text-sm md:text-base text-secondary font-semibold mb-2 sm:mb-3 line-clamp-1">
                 {currentDoctor.role}
               </div>
-              <p className="text-sm sm:text-base text-slate-200 leading-relaxed mb-6 sm:mb-7 italic max-w-[540px]">
+              <p className="text-xs sm:text-sm md:text-base text-slate-200 leading-relaxed mb-4 sm:mb-5 italic max-w-[540px] line-clamp-3 sm:line-clamp-4 min-h-[3.75rem] sm:min-h-[4.5rem]">
                 {currentDoctor.bio}
               </p>
               <div className="w-full sm:w-auto">
@@ -118,7 +118,7 @@ export const DoctorsShowcaseSection: React.FC<DoctorsShowcaseSectionProps> = ({
             </div>
 
             {/* Doctor Image Frame */}
-            <div className="reveal-right relative w-full h-[260px] sm:h-[340px] md:h-[420px] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-secondary/25">
+            <div className="reveal-right relative w-full h-[170px] sm:h-[230px] lg:h-full max-h-[340px] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-secondary/25">
               <img
                 src={currentDoctor.image}
                 alt={currentDoctor.name}
@@ -129,29 +129,29 @@ export const DoctorsShowcaseSection: React.FC<DoctorsShowcaseSectionProps> = ({
             </div>
           </div>
 
-          {/* Avatar Selector Strip */}
-          <div className="flex items-center justify-center gap-3 sm:gap-6 mt-8 sm:mt-10 pt-6 sm:pt-7 border-t border-secondary/20 flex-wrap pb-4">
+          {/* Avatar Selector Strip (Single horizontal row to prevent height jumps) */}
+          <div className="flex items-center justify-start sm:justify-center gap-3 sm:gap-5 mt-4 sm:mt-6 pt-5 sm:pt-6 border-t border-secondary/20 overflow-x-auto flex-nowrap scrollbar-none pb-1">
             {doctorsList.map((doc) => {
               const isActive = doc.id === selectedDoctorId;
               return (
                 <button
                   key={doc.id}
                   onClick={() => handleSelectDoctor(doc.id)}
-                  className={`flex flex-col items-center gap-1.5 sm:gap-2 cursor-pointer transition-all duration-500 ${
-                    isActive ? 'opacity-100 -translate-y-2' : 'opacity-60 hover:opacity-100 hover:-translate-y-1'
+                  className={`shrink-0 flex flex-col items-center gap-1 sm:gap-1.5 cursor-pointer transition-all duration-500 ${
+                    isActive ? 'opacity-100 -translate-y-1.5' : 'opacity-60 hover:opacity-100 hover:-translate-y-1'
                   }`}
                 >
                   <img
                     src={doc.image}
                     alt={doc.name}
-                    className={`w-12 h-12 sm:w-16 sm:h-16 rounded-full object-cover border-2 sm:border-3 transition-all duration-300 ${
+                    className={`w-11 h-11 sm:w-14 sm:h-14 rounded-full object-cover border-2 sm:border-3 transition-all duration-300 ${
                       isActive
                         ? 'border-primary shadow-[0_0_20px_rgba(0,194,224,0.5)]'
                         : 'border-transparent shadow-md'
                     }`}
                   />
                   <span
-                    className={`text-small sm:text-xs font-semibold ${
+                    className={`text-small sm:text-xs font-semibold whitespace-nowrap ${
                       isActive ? 'text-white font-bold' : 'text-secondary'
                     }`}
                   >

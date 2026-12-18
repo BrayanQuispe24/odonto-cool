@@ -24,9 +24,15 @@ class AuthController extends Controller
         Gate::authorize('register', [User::class, $dto]);
         $resultado = $action->execute($dto);
 
+        if (isset($resultado['status']) && $resultado['status'] >= 400) {
+            return response()->json([
+                'message' => $resultado['message'] ?? 'No se pudo registrar el usuario',
+            ], $resultado['status']);
+        }
+
         return response()->json([
             'message' => 'Usuario registrado exitosamente',
-            'user' => $resultado['user'],
+            'usuario' => $resultado['usuario'],
             'token' => $resultado['token'],
             'token_type' => $resultado['token_type']
         ], 201);

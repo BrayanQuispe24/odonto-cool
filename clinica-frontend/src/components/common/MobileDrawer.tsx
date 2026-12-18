@@ -1,26 +1,27 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { LogIn, LayoutDashboard, LogOut } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { useAuthStore } from '../../features/auth/store/authStore';
 
 interface MobileDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  onOpenModal: () => void;
+  onOpenModal?: () => void;
 }
 
 export const MobileDrawer: React.FC<MobileDrawerProps> = ({
   isOpen,
   onClose,
-  onOpenModal,
 }) => {
   const { isAuthenticated, logout } = useAuthStore();
 
   const navLinks = [
     { href: '#hero', label: 'Inicio' },
-    { href: '#especialidades', label: 'Especialidades' },
-    { href: '#tecnologia', label: 'Tecnología' },
+    { href: '#especialidades', label: 'Tratamientos' },
     { href: '#especialistas', label: 'Especialistas' },
+    { href: '#tecnologia', label: 'Tecnología' },
+    { href: '#historias', label: 'Consejos' },
     { href: '#faq', label: 'Preguntas' },
   ];
 
@@ -80,38 +81,31 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
           {isAuthenticated ? (
             <>
               <Link to="/dashboard" onClick={onClose}>
-                <Button variant="secondary" className="w-full justify-center">
-                  Dashboard 👤
+                <Button variant="teal" className="w-full justify-center gap-2">
+                  <LayoutDashboard size={16} />
+                  <span>Dashboard</span>
                 </Button>
               </Link>
               <Button
                 variant="dark"
-                className="w-full justify-center"
+                className="w-full justify-center gap-2 bg-white/10 hover:bg-white/20 border-secondary/30"
                 onClick={() => {
                   logout();
                   onClose();
                 }}
               >
-                Cerrar Sesión
+                <LogOut size={16} />
+                <span>Cerrar Sesión</span>
               </Button>
             </>
           ) : (
             <Link to="/login" onClick={onClose}>
-              <Button variant="secondary" className="w-full justify-center">
-                Iniciar Sesión 🔑
+              <Button variant="teal" className="w-full justify-center gap-2">
+                <LogIn size={16} />
+                <span>Acceso</span>
               </Button>
             </Link>
           )}
-
-          <Button
-            className="w-full justify-center"
-            onClick={() => {
-              onClose();
-              onOpenModal();
-            }}
-          >
-            Agendar Cita ➔
-          </Button>
         </div>
       </div>
     </>
