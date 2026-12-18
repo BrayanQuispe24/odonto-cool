@@ -24,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(\App\Models\User::class, AuthPolicy::class);
         Gate::policy(\App\Models\BoletaServicioPrestado::class, \App\Policies\BoletaPolicy::class);
         Gate::policy(\App\Models\Proforma::class, \App\Policies\ProformaPolicy::class);
 
