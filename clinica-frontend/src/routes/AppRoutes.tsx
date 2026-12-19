@@ -10,6 +10,7 @@ import { useAuthStore } from '../features/auth/store/authStore';
 
 import { LandingPage } from '../pages/LandingPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
+import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage';
 import { DashboardPage } from '../features/dashboard/pages/DashboardPage';
 import { UsersPage } from '../features/users/pages/UsersPage';
 import { DashboardSubPage } from '../features/dashboard/pages/DashboardSubPage';
@@ -88,9 +89,10 @@ export const AppRoutes: React.FC = () => {
       <SettingsModal />
       <RouteErrorBoundary>
         <Routes>
-          {/* PUBLIC ROUTES (ONLY Landing Page & Login) */}
+          {/* PUBLIC ROUTES (ONLY Landing Page, Login & Forgot Password) */}
           <Route path={ROUTES.HOME} element={<LandingPage />} />
           <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+          <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
 
           {/* PROTECTED PRIVATE DASHBOARD ROUTES */}
           <Route element={<ProtectedRoute />}>

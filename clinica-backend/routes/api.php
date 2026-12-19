@@ -23,6 +23,8 @@ use App\Http\Controllers\Api\LandingFaqController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:password-reset');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset');
 
 // Public or CORS-enabled file stream for 3D GLB models
 Route::get('/modelos-3d/{id}/file', [Modelo3DController::class, 'getFile']);

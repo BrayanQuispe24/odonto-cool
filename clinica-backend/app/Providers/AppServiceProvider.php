@@ -33,6 +33,11 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($email . '|' . $request->ip());
         });
 
+        RateLimiter::for('password-reset', function (Request $request) {
+            $email = strtolower((string) $request->input('email'));
+            return Limit::perMinute(5)->by($email . '|' . $request->ip());
+        });
+
         if (config('app.env') === 'production') {
             \Illuminate\Support\Facades\URL::forceScheme('https');
         }

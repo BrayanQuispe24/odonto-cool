@@ -34,3 +34,22 @@ export const logoutApi = async (token?: string): Promise<void> => {
     // Ignore error if token is expired or invalid
   }
 };
+
+export interface ResetPasswordPayload {
+  email: string;
+  code: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export const forgotPasswordApi = async (email: string): Promise<{ message: string }> => {
+  const response = await api.post<{ message: string }>('/forgot-password', { email });
+  return response.data;
+};
+
+export const resetPasswordApi = async (
+  payload: ResetPasswordPayload
+): Promise<{ message: string }> => {
+  const response = await api.post<{ message: string }>('/reset-password', payload);
+  return response.data;
+};

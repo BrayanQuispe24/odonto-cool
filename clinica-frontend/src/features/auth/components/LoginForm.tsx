@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '../../../components/ui/Button';
 import { useLogin } from '../hooks/useLogin';
+import { ROUTES } from '../../../routes/routes';
 
 const loginSchema = z.object({
   email: z
@@ -38,7 +40,7 @@ export const LoginForm: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 max-w-[380px] w-full mx-auto">
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5 max-w-[380px] w-full mx-auto">
       {error && (
         <div className="p-3.5 rounded-lg bg-red-50 text-red-600 border border-red-200 text-xs sm:text-sm font-medium leading-relaxed text-center">
           ⚠️ {error}
@@ -100,22 +102,22 @@ export const LoginForm: React.FC = () => {
 
       {/* Right-aligned Link */}
       <div className="flex justify-end text-xs">
-        <a
-          href="#"
+        <Link
+          to={ROUTES.FORGOT_PASSWORD}
           className="font-bold text-secondary hover:underline transition-colors"
         >
           ¿Olvidaste tu contraseña?
-        </a>
+        </Link>
       </div>
 
       {/* Styled Button */}
-      <div className="flex justify-center mt-2">
+      <div className="flex justify-center mt-1.5">
         <Button
           type="submit"
           variant="teal"
           size="lg"
           disabled={isLoading}
-          className="w-full justify-center py-3.5 shadow-lg shadow-[#0077D4]/30 hover:shadow-xl hover:shadow-[#00C2E0]/40 rounded-xl text-base font-extrabold active:scale-97 transition-all duration-200"
+          className="w-full justify-center py-3 shadow-lg shadow-[#0077D4]/30 hover:shadow-xl hover:shadow-[#00C2E0]/40 rounded-xl text-base font-extrabold active:scale-97 transition-all duration-200"
         >
           {isLoading ? 'Iniciando Sesión...' : 'Iniciar Sesión'}
         </Button>
