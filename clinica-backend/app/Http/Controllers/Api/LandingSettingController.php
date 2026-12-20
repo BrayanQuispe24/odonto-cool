@@ -64,9 +64,47 @@ class LandingSettingController extends Controller
             }
         }
 
+        // Handle Redes Sociales list (replace whole array cleanly + optional per-item image uploads)
+        if ($request->has('redes_sociales')) {
+            $redes = $request->input('redes_sociales');
+            if (is_string($redes)) {
+                $redes = json_decode($redes, true) ?? [];
+            }
+            if (!is_array($redes)) {
+                $redes = [];
+            }
+
+            if ($request->hasFile('redes_sociales_imagenes')) {
+                $request->validate([
+                    'redes_sociales_imagenes.*' => 'image|max:5120',
+                ]);
+                $files = $request->file('redes_sociales_imagenes', []);
+                foreach ($files as $index => $file) {
+                    if ($file && isset($redes[$index]) && is_array($redes[$index])) {
+                        $path = $file->store('landing/redes', 'public');
+                        $redes[$index]['imagen_url'] = '/storage/' . $path;
+                    }
+                }
+            }
+
+            $redes = array_values(array_map(function ($item, $idx) {
+                return [
+                    'id' => (string) ($item['id'] ?? ('red-' . ($idx + 1))),
+                    'nombre' => trim((string) ($item['nombre'] ?? '')),
+                    'url' => trim((string) ($item['url'] ?? '')),
+                    'imagen_url' => trim((string) ($item['imagen_url'] ?? '')),
+                ];
+            }, $redes, array_keys($redes)));
+
+            LandingSetting::updateOrCreate(['key' => 'redes_sociales'], ['value' => $redes]);
+        }
+
         // Return updated full settings
         $stored = LandingSetting::all()->pluck('value', 'key')->toArray();
         $response = array_replace_recursive($defaults, $stored);
+        if (array_key_exists('redes_sociales', $stored)) {
+            $response['redes_sociales'] = $stored['redes_sociales'];
+        }
 
         return response()->json([
             'message' => 'Configuración de la landing page actualizada con éxito',

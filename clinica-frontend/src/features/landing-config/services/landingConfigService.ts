@@ -27,12 +27,21 @@ export const getAdminLandingSettingsApi = async (): Promise<LandingSettingsData>
  */
 export const updateLandingSettingsApi = async (
   data: Partial<LandingSettingsData>,
-  heroImageFile?: File
+  heroImageFile?: File,
+  socialImageFiles?: Record<number, File>
 ): Promise<LandingSettingsData> => {
   const formData = new FormData();
 
   if (heroImageFile) {
     formData.append('hero_imagen', heroImageFile);
+  }
+
+  if (socialImageFiles) {
+    Object.entries(socialImageFiles).forEach(([index, file]) => {
+      if (file) {
+        formData.append(`redes_sociales_imagenes[${index}]`, file);
+      }
+    });
   }
 
   if (data.hero) {
@@ -43,6 +52,9 @@ export const updateLandingSettingsApi = async (
   }
   if (data.secciones_visibles) {
     formData.append('secciones_visibles', JSON.stringify(data.secciones_visibles));
+  }
+  if (data.redes_sociales !== undefined) {
+    formData.append('redes_sociales', JSON.stringify(data.redes_sociales));
   }
   if (data.anuncio_top) {
     formData.append('anuncio_top', JSON.stringify(data.anuncio_top));

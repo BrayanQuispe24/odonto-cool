@@ -30,6 +30,10 @@ class CitaPolicy
 
     public function update(User $authUser, Cita $cita): bool
     {
+        if ($cita->estado === 'finalizada') {
+            return false;
+        }
+
         return $authUser->rol && in_array($authUser->rol->nombre, ['Administrador', 'Doctor']);
     }
 

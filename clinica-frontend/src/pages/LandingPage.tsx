@@ -10,6 +10,7 @@ import { HeroSection } from '../features/landing/components/HeroSection';
 import { SpecialtiesSection } from '../features/landing/components/SpecialtiesSection';
 import { DoctorsShowcaseSection } from '../features/landing/components/DoctorsShowcaseSection';
 import { FacilitiesSection } from '../features/landing/components/FacilitiesSection';
+import { BranchesSection } from '../features/landing/components/BranchesSection';
 import { ArticlesSection } from '../features/landing/components/ArticlesSection';
 import { FAQSection } from '../features/landing/components/FAQSection';
 
@@ -89,6 +90,10 @@ export const LandingPage: React.FC = () => {
           <FacilitiesSection />
         )}
 
+        {(!settings || settings.secciones_visibles?.sucursales !== false) && (
+          <BranchesSection onOpenModal={handleOpenModal} />
+        )}
+
         {(!settings || settings.secciones_visibles?.articulos) && (
           <ArticlesSection onOpenModal={handleOpenModal} />
         )}
@@ -99,7 +104,7 @@ export const LandingPage: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <Footer />
+      <Footer redesSociales={settings?.redes_sociales} />
 
       {/* Floating WhatsApp Widget with dynamic number & message */}
       <FloatingWhatsApp

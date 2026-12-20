@@ -69,6 +69,10 @@ export const CitasPage: React.FC = () => {
   };
 
   const handleSelectCitaEdit = (cita: Cita) => {
+    if (cita.estado === 'finalizada') {
+      toast.info('Las citas finalizadas no se pueden editar.');
+      return;
+    }
     setSelectedCita(cita);
     setActiveTab('form');
   };

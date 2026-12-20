@@ -269,6 +269,22 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
     setIsPatientDropdownOpen(true);
   };
 
+  const filteredDoctores = useMemo(() => {
+    if (!sucursalId) return [];
+    return doctores.filter((d) => Number(d.sucursal_id) === Number(sucursalId));
+  }, [doctores, sucursalId]);
+
+  useEffect(() => {
+    if (doctorId && sucursalId) {
+      const belongs = doctores.some(
+        (d) => Number(d.id) === Number(doctorId) && Number(d.sucursal_id) === Number(sucursalId)
+      );
+      if (!belongs) {
+        setDoctorId('');
+      }
+    }
+  }, [sucursalId, doctores, doctorId]);
+
   const isInvalidTimeRange = timeToMinutes(horaFin) <= timeToMinutes(horaInicio);
 
   const timelineData = useMemo(() => {
@@ -571,10 +587,17 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
                 value={doctorId}
                 onChange={(e) => setDoctorId(e.target.value ? Number(e.target.value) : '')}
                 required
-                className="w-full px-2.5 py-1.5 rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-primary-dark dark:text-white text-small font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                disabled={!sucursalId}
+                className="w-full px-2.5 py-1.5 rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-primary-dark dark:text-white text-small font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-60"
               >
-                <option value="">-- Seleccionar Doctor --</option>
-                {doctores.map((d) => (
+                <option value="">
+                  {!sucursalId
+                    ? '-- Selecciona primero una sucursal --'
+                    : filteredDoctores.length === 0
+                    ? '-- No hay doctores asignados a esta sucursal --'
+                    : '-- Seleccionar Doctor --'}
+                </option>
+                {filteredDoctores.map((d) => (
                   <option key={d.id} value={d.id}>
                     Dr. {d.nombre} {d.apellido}
                   </option>

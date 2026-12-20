@@ -30,11 +30,19 @@ export interface ContactoConfig {
   tiktok_url: string;
 }
 
+export interface SocialNetworkItem {
+  id: string;
+  nombre: string;
+  url: string;
+  imagen_url: string;
+}
+
 export interface SeccionesVisiblesConfig {
   hero: boolean;
   especialidades: boolean;
   doctores: boolean;
   instalaciones: boolean;
+  sucursales?: boolean;
   articulos: boolean;
   faqs: boolean;
 }
@@ -49,5 +57,6 @@ export interface LandingSettingsData {
   hero: HeroConfig;
   contacto: ContactoConfig;
   secciones_visibles: SeccionesVisiblesConfig;
+  redes_sociales?: SocialNetworkItem[];
   anuncio_top: AnuncioTopConfig;
 }

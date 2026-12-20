@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   X,
+  Search,
   Receipt,
   Plus,
   Trash2,
@@ -80,6 +81,9 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
 
   // Temp line item form state
   const [selectedServicioId, setSelectedServicioId] = useState<number | ''>('');
+  const [servicioSearch, setServicioSearch] = useState('');
+  const [isServicioDropdownOpen, setIsServicioDropdownOpen] = useState(false);
+  const servicioComboboxRef = useRef<HTMLDivElement>(null);
   const [customPrecio, setCustomPrecio] = useState<number | ''>('');
   const [itemDescripcion, setItemDescripcion] = useState('');
   const [itemDescuento, setItemDescuento] = useState<number>(0);
@@ -159,6 +163,44 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
     return Math.max(0, subtotal - totalDescuentos);
   }, [subtotal, totalDescuentos]);
 
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        servicioComboboxRef.current &&
+        !servicioComboboxRef.current.contains(event.target as Node)
+      ) {
+        setIsServicioDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const filteredServicios = useMemo(() => {
+    const q = servicioSearch.trim().toLowerCase();
+    if (!q) return servicios;
+    return servicios.filter((s) => {
+      const name = (s.nombre || '').toLowerCase();
+      const code = (s.codigo_servicio || '').toLowerCase();
+      const category = (s.categoria || '').toLowerCase();
+      return name.includes(q) || code.includes(q) || category.includes(q);
+    });
+  }, [servicios, servicioSearch]);
+
+  const handleSelectServicio = (serv: Servicio) => {
+    setSelectedServicioId(serv.id);
+    setServicioSearch(serv.nombre);
+    setCustomPrecio(Number(serv.precio));
+    setIsServicioDropdownOpen(false);
+  };
+
+  const handleClearServicio = () => {
+    setSelectedServicioId('');
+    setServicioSearch('');
+    setCustomPrecio('');
+    setIsServicioDropdownOpen(true);
+  };
+
   const handleAddItem = () => {
     if (!selectedServicioId || customPrecio === '') {
       setError('Selecciona un servicio y establece su precio para agregarlo.');
@@ -178,6 +220,8 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
 
     setDetallesItems((prev) => [...prev, newItem]);
     setSelectedServicioId('');
+    setServicioSearch('');
+    setIsServicioDropdownOpen(false);
     setCustomPrecio('');
     setItemDescripcion('');
     setItemDescuento(0);
@@ -456,33 +500,83 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
           </div>
 
           <div className="p-3 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-            <div className="sm:col-span-5">
+            <div className="sm:col-span-5" ref={servicioComboboxRef}>
               <label className={labelClass}>
                 Servicio Dental <span className="text-rose-500">*</span>
               </label>
-              <select
-                id="boleta-servicio-select"
-                value={selectedServicioId}
-                onChange={(e) => {
-                  const servId = e.target.value ? Number(e.target.value) : '';
-                  setSelectedServicioId(servId);
-                  if (servId) {
-                    const serv = servicios.find((s) => s.id === servId);
-                    setCustomPrecio(serv ? Number(serv.precio) : '');
-                  } else {
-                    setCustomPrecio('');
-                  }
-                }}
-                className={`${inputClass} cursor-pointer`}
-              >
-                <option value="">-- Seleccionar Servicio --</option>
-                {servicios.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.codigo_servicio ? `${s.codigo_servicio} · ` : ''}
-                    {s.nombre} (Ref. Bs. {Number(s.precio).toFixed(2)})
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                    <Search size={13} />
+                  </div>
+                  <input
+                    id="boleta-servicio-select"
+                    type="text"
+                    value={servicioSearch}
+                    onFocus={() => setIsServicioDropdownOpen(true)}
+                    onChange={(e) => {
+                      setServicioSearch(e.target.value);
+                      if (selectedServicioId) {
+                        setSelectedServicioId('');
+                        setCustomPrecio('');
+                      }
+                      setIsServicioDropdownOpen(true);
+                    }}
+                    placeholder="Buscar servicio por nombre, código o categoría..."
+                    className="w-full pl-8 pr-7 py-1.5 rounded-sm text-small font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-surface text-primary-dark dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  />
+                  {(servicioSearch || selectedServicioId) && (
+                    <button
+                      type="button"
+                      onClick={handleClearServicio}
+                      title="Limpiar servicio"
+                      className="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+
+                {isServicioDropdownOpen && (
+                  <div className="absolute z-30 mt-1 w-full max-h-56 overflow-y-auto rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-surface shadow-sm divide-y divide-slate-100 dark:divide-slate-800">
+                    {filteredServicios.length === 0 ? (
+                      <div className="px-3 py-2.5 text-tiny text-slate-500 dark:text-slate-400">
+                        No se encontraron servicios dentales.
+                      </div>
+                    ) : (
+                      filteredServicios.map((s) => {
+                        const isSelected = Number(selectedServicioId) === s.id;
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => handleSelectServicio(s)}
+                            className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 text-small cursor-pointer transition-colors ${
+                              isSelected
+                                ? 'bg-[#0077D4]/10 dark:bg-[#0077D4]/30 text-primary dark:text-secondary font-bold'
+                                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-dark-bg/70 font-medium'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate">
+                                {s.nombre}
+                              </div>
+                              {s.categoria && (
+                                <span className="text-micro font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">
+                                  {s.categoria}
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-tiny font-mono font-bold text-slate-600 dark:text-slate-300 shrink-0">
+                              Bs. {Number(s.precio).toFixed(2)}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="sm:col-span-2">

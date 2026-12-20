@@ -21,6 +21,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
     { href: '#especialidades', label: 'Tratamientos' },
     { href: '#especialistas', label: 'Especialistas' },
     { href: '#tecnologia', label: 'Tecnología' },
+    { href: '#sucursales', label: 'Sucursales' },
     { href: '#historias', label: 'Consejos' },
     { href: '#faq', label: 'Preguntas' },
   ];

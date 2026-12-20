@@ -24,8 +24,7 @@ class AuthController extends Controller
     {
         //primero la request lo vamos a transformar en un dto 
         $dto = RegisterDTO::fromRequest($request);
-        //aca lo que estamos haciendo es llamar al policy de register pero para eso necesitamos pasarle la instancia del modelo y del dto
-        Gate::authorize('register', [User::class, $dto]);
+        Gate::authorize('auth.register', $dto);
         $resultado = $action->execute($dto);
 
         if (isset($resultado['status']) && $resultado['status'] >= 400) {
@@ -63,7 +62,7 @@ class AuthController extends Controller
 
     public function logout(LogoutAction $action): JsonResponse
     {
-        Gate::authorize('logout', [User::class]);
+        Gate::authorize('auth.logout');
         $resultado = $action->execute();
         return response()->json([
             'message' => $resultado['message']

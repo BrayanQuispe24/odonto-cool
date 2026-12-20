@@ -44,6 +44,9 @@ Route::get('/public/faqs', [LandingFaqController::class, 'index']);
 // Public endpoint for featured doctors on landing page
 Route::get('/public/doctores', [DoctorController::class, 'publicIndex']);
 
+// Public endpoint for active branches on landing page
+Route::get('/public/sucursales', [SucursalController::class, 'publicIndex']);
+
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/register', [AuthController::class, 'register']);

@@ -50,6 +50,14 @@ export const UserFormPanel: React.FC<UserFormPanelProps> = ({
   const isEditing = Boolean(userToEdit);
   const [showPassword, setShowPassword] = useState(false);
 
+  const selectableRoles = roles.filter((rol) => {
+    const isPacienteRole = rol.nombre.trim().toLowerCase() === 'paciente';
+    if (isEditing && userToEdit && Number(userToEdit.rol_id || userToEdit.rol?.id) === Number(rol.id)) {
+      return true;
+    }
+    return !isPacienteRole;
+  });
+
   const {
     register,
     handleSubmit,
@@ -101,12 +109,12 @@ export const UserFormPanel: React.FC<UserFormPanelProps> = ({
     }
   }, [userToEdit, reset]);
 
-  // Si se cargan los roles por primera vez en modo creación, asignar el primer rol por defecto sin tocar email ni contraseña
+  // Si se cargan los roles por primera vez en modo creación, asignar el primer rol válido por defecto
   useEffect(() => {
-    if (!userToEdit && roles.length > 0) {
-      setValue('rol_id', roles[0].id);
+    if (!userToEdit && selectableRoles.length > 0) {
+      setValue('rol_id', selectableRoles[0].id);
     }
-  }, [roles, userToEdit, setValue]);
+  }, [selectableRoles.length, userToEdit, setValue]);
 
   const handleFormSubmit = async (data: any) => {
     if (isReadOnly) return;
@@ -260,7 +268,7 @@ export const UserFormPanel: React.FC<UserFormPanelProps> = ({
               {...register('rol_id')}
               className="w-full px-2.5 py-1.5 rounded-sm text-small font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-surface text-primary-dark dark:text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
             >
-              {roles.map((rol) => (
+              {selectableRoles.map((rol) => (
                 <option key={rol.id} value={rol.id} className="bg-white dark:bg-dark-surface text-primary-dark dark:text-white">
                   {rol.nombre}
                 </option>

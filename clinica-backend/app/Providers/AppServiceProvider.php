@@ -24,9 +24,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::policy(\App\Models\User::class, AuthPolicy::class);
+        Gate::policy(\App\Models\User::class, \App\Policies\UserPolicy::class);
         Gate::policy(\App\Models\BoletaServicioPrestado::class, \App\Policies\BoletaPolicy::class);
         Gate::policy(\App\Models\Proforma::class, \App\Policies\ProformaPolicy::class);
+
+        Gate::define('auth.register', [AuthPolicy::class, 'register']);
+        Gate::define('auth.logout', [AuthPolicy::class, 'logout']);
 
         RateLimiter::for('login', function (Request $request) {
             $email = strtolower((string) $request->input('email'));

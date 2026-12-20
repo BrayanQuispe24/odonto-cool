@@ -21,6 +21,17 @@ use Illuminate\Support\Facades\Gate;
 
 class SucursalController extends Controller
 {
+    public function publicIndex(): JsonResponse
+    {
+        $sucursales = Sucursal::where('estado', true)
+            ->orderBy('id', 'asc')
+            ->get(['id', 'codigo_sucursal', 'nombre', 'ubicacion', 'telefono', 'horario_atencion']);
+
+        return response()->json([
+            'sucursales' => $sucursales,
+        ], 200);
+    }
+
     public function index(ListSucursalesAction $action): JsonResponse
     {
         Gate::authorize('viewAny', Sucursal::class);

@@ -36,9 +36,22 @@ class StoreCitaRequest extends FormRequest
             }
 
             $validationService = app(CitaValidationService::class);
+            $user = $this->user();
+            $effectiveSucursalId = ($user && $user->rol?->nombre === 'Doctor' && $user->sucursal_id)
+                ? (int) $user->sucursal_id
+                : (int) $this->input('sucursal_id');
+
+            $doctorSucursalErr = $validationService->validarDoctorEnSucursal(
+                (int) $this->input('doctor_id'),
+                $effectiveSucursalId
+            );
+            if ($doctorSucursalErr) {
+                $validator->errors()->add('doctor_id', $doctorSucursalErr);
+                return;
+            }
 
             $sucursalErr = $validationService->validarHorarioSucursal(
-                (int) $this->input('sucursal_id'),
+                $effectiveSucursalId,
                 (string) $this->input('hora_inicio'),
                 (string) $this->input('hora_fin')
             );

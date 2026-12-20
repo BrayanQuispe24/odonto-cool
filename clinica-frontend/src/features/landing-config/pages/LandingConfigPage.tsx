@@ -4,6 +4,10 @@ import {
   Phone,
   Eye,
   Megaphone,
+  Share2,
+  Plus,
+  Trash2,
+  Globe,
   Save,
   RotateCcw,
   CheckCircle2,
@@ -17,30 +21,55 @@ import {
   getAdminLandingSettingsApi,
   updateLandingSettingsApi,
 } from '../services/landingConfigService';
-import type { LandingSettingsData } from '../types/landingConfig';
+import type { LandingSettingsData, SocialNetworkItem } from '../types/landingConfig';
 
 export const LandingConfigPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'hero' | 'contacto' | 'secciones' | 'anuncio'>('hero');
+  const [activeTab, setActiveTab] = useState<'hero' | 'contacto' | 'redes' | 'secciones' | 'anuncio'>('hero');
   const [settings, setSettings] = useState<LandingSettingsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [heroImageFile, setHeroImageFile] = useState<File | null>(null);
   const [heroImagePreview, setHeroImagePreview] = useState<string | null>(null);
+  const [socialImageFiles, setSocialImageFiles] = useState<Record<number, File>>({});
+  const [socialImagePreviews, setSocialImagePreviews] = useState<Record<number, string>>({});
 
-  const apiBaseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:8000/api').replace('/api', '');
+  const DEFAULT_HERO_IMAGE = '/assets/images/fondolanding.jpeg';
+  const apiBaseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:8000/api').replace(/\/api\/?$/, '');
+
+  const resolveHeroPreviewUrl = (rawUrl?: string | null): string => {
+    const trimmed = rawUrl?.trim();
+    if (!trimmed) return DEFAULT_HERO_IMAGE;
+    if (
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('blob:') ||
+      trimmed.startsWith('data:') ||
+      trimmed.startsWith('/assets/')
+    ) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('assets/')) {
+      return `/${trimmed}`;
+    }
+    const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+    return `${apiBaseUrl}${cleanPath}`;
+  };
 
   const fetchSettings = async () => {
     setLoading(true);
     try {
       const data = await getAdminLandingSettingsApi();
-      setSettings(data);
-      if (data.hero?.imagen_url) {
-        setHeroImagePreview(
-          data.hero.imagen_url.startsWith('http')
-            ? data.hero.imagen_url
-            : `${apiBaseUrl}${data.hero.imagen_url}`
-        );
-      }
+      setSettings({
+        ...data,
+        redes_sociales: data.redes_sociales ?? [],
+        secciones_visibles: {
+          ...data.secciones_visibles,
+          sucursales: data.secciones_visibles?.sucursales ?? true,
+        },
+      });
+      setSocialImageFiles({});
+      setSocialImagePreviews({});
+      setHeroImagePreview(resolveHeroPreviewUrl(data.hero?.imagen_url));
     } catch (err: any) {
       toast.error('Error al cargar la configuración de la landing page');
     } finally {
@@ -58,16 +87,23 @@ export const LandingConfigPage: React.FC = () => {
 
     try {
       setSaving(true);
-      const updated = await updateLandingSettingsApi(settings, heroImageFile || undefined);
-      setSettings(updated);
+      const updated = await updateLandingSettingsApi(
+        settings,
+        heroImageFile || undefined,
+        Object.keys(socialImageFiles).length > 0 ? socialImageFiles : undefined
+      );
+      setSettings({
+        ...updated,
+        redes_sociales: updated.redes_sociales ?? [],
+        secciones_visibles: {
+          ...updated.secciones_visibles,
+          sucursales: updated.secciones_visibles?.sucursales ?? true,
+        },
+      });
       setHeroImageFile(null);
-      if (updated.hero?.imagen_url) {
-        setHeroImagePreview(
-          updated.hero.imagen_url.startsWith('http')
-            ? updated.hero.imagen_url
-            : `${apiBaseUrl}${updated.hero.imagen_url}`
-        );
-      }
+      setSocialImageFiles({});
+      setSocialImagePreviews({});
+      setHeroImagePreview(resolveHeroPreviewUrl(updated.hero?.imagen_url));
       toast.success('Configuración guardada correctamente');
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Error al guardar la configuración');
@@ -134,6 +170,18 @@ export const LandingConfigPage: React.FC = () => {
           }`}
         >
           <Phone size={15} /> Contacto & WhatsApp
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('redes')}
+          className={`px-4 py-2 text-small font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
+            activeTab === 'redes'
+              ? 'border-primary text-primary dark:border-secondary dark:text-secondary'
+              : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-secondary'
+          }`}
+        >
+          <Share2 size={15} /> Redes Sociales
         </button>
 
         <button
@@ -260,6 +308,11 @@ export const LandingConfigPage: React.FC = () => {
                       <img
                         src={heroImagePreview}
                         alt="Hero Preview"
+                        onError={() => {
+                          if (heroImagePreview !== DEFAULT_HERO_IMAGE) {
+                            setHeroImagePreview(DEFAULT_HERO_IMAGE);
+                          }
+                        }}
                         className="w-full h-full object-cover object-center"
                       />
                       {heroImageFile && (
@@ -267,13 +320,7 @@ export const LandingConfigPage: React.FC = () => {
                           type="button"
                           onClick={() => {
                             setHeroImageFile(null);
-                            setHeroImagePreview(
-                              settings.hero.imagen_url
-                                ? (settings.hero.imagen_url.startsWith('http')
-                                    ? settings.hero.imagen_url
-                                    : `${apiBaseUrl}${settings.hero.imagen_url}`)
-                                : null
-                            );
+                            setHeroImagePreview(resolveHeroPreviewUrl(settings.hero.imagen_url));
                           }}
                           className="absolute top-2 right-2 p-1 rounded-sm bg-rose-600 text-white text-xs hover:bg-rose-700 cursor-pointer"
                           title="Descartar nueva imagen"
@@ -297,111 +344,6 @@ export const LandingConfigPage: React.FC = () => {
                     className="w-full text-sm text-slate-500 dark:text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-sm file:border-0 file:text-xs file:font-bold file:uppercase file:tracking-wider file:bg-primary/10 file:text-primary dark:file:bg-secondary/10 dark:file:text-secondary hover:file:bg-primary/20 cursor-pointer"
                   />
                   <p className="text-tiny text-slate-400">Recomendado: 1920x1080 o superior en formato JPG/PNG/WEBP.</p>
-                </div>
-
-                {/* MÉTRICAS & STATS */}
-                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                    Métricas Destacadas (Contadores Animados)
-                  </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                    {/* Pacientes */}
-                    <div>
-                      <label className="block text-tiny font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                        Pacientes Atendidos
-                      </label>
-                      <input
-                        type="number"
-                        value={settings.hero.stats.pacientes_count}
-                        onChange={(e) =>
-                          setSettings({
-                            ...settings,
-                            hero: {
-                              ...settings.hero,
-                              stats: {
-                                ...settings.hero.stats,
-                                pacientes_count: Number(e.target.value),
-                              },
-                            },
-                          })
-                        }
-                        className="w-full px-2.5 py-1.5 rounded-sm text-small font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-slate-800 dark:text-white"
-                      />
-                    </div>
-
-                    {/* Satisfacción */}
-                    <div>
-                      <label className="block text-tiny font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                        % Satisfacción
-                      </label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        value={settings.hero.stats.satisfaccion_count}
-                        onChange={(e) =>
-                          setSettings({
-                            ...settings,
-                            hero: {
-                              ...settings.hero,
-                              stats: {
-                                ...settings.hero.stats,
-                                satisfaccion_count: Number(e.target.value),
-                              },
-                            },
-                          })
-                        }
-                        className="w-full px-2.5 py-1.5 rounded-sm text-small font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-slate-800 dark:text-white"
-                      />
-                    </div>
-
-                    {/* Años */}
-                    <div>
-                      <label className="block text-tiny font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                        Años de Experiencia
-                      </label>
-                      <input
-                        type="number"
-                        value={settings.hero.stats.experiencia_count}
-                        onChange={(e) =>
-                          setSettings({
-                            ...settings,
-                            hero: {
-                              ...settings.hero,
-                              stats: {
-                                ...settings.hero.stats,
-                                experiencia_count: Number(e.target.value),
-                              },
-                            },
-                          })
-                        }
-                        className="w-full px-2.5 py-1.5 rounded-sm text-small font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-slate-800 dark:text-white"
-                      />
-                    </div>
-
-                    {/* Dolor & Sedación */}
-                    <div>
-                      <label className="block text-tiny font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                        % Dolor (0%)
-                      </label>
-                      <input
-                        type="number"
-                        value={settings.hero.stats.dolor_count}
-                        onChange={(e) =>
-                          setSettings({
-                            ...settings,
-                            hero: {
-                              ...settings.hero,
-                              stats: {
-                                ...settings.hero.stats,
-                                dolor_count: Number(e.target.value),
-                              },
-                            },
-                          })
-                        }
-                        className="w-full px-2.5 py-1.5 rounded-sm text-small font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-slate-800 dark:text-white"
-                      />
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
@@ -547,6 +489,172 @@ export const LandingConfigPage: React.FC = () => {
             </div>
           )}
 
+          {/* TAB 2B: REDES SOCIALES */}
+          {activeTab === 'redes' && (
+            <div className="space-y-6 animate-fade-in">
+              <div className="border-b border-slate-200 dark:border-slate-800 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-small font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                    Redes Sociales de la Clínica
+                  </h3>
+                  <p className="text-tiny text-slate-500 dark:text-slate-400">
+                    Agrega las redes sociales que se mostrarán en el pie de página de la landing (nombre, enlace e imagen).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const currentRedes = settings.redes_sociales || [];
+                    const newItem: SocialNetworkItem = {
+                      id: `red-${Date.now()}`,
+                      nombre: '',
+                      url: '',
+                      imagen_url: '',
+                    };
+                    setSettings({
+                      ...settings,
+                      redes_sociales: [...currentRedes, newItem],
+                    });
+                  }}
+                  className="px-3 py-1.5 rounded-sm bg-[#0077D4] hover:bg-[#0840A8] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+                >
+                  <Plus size={14} /> Agregar Red Social
+                </button>
+              </div>
+
+              {(settings.redes_sociales || []).length === 0 ? (
+                <div className="p-8 rounded-sm border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-2">
+                  <Globe size={28} className="mx-auto text-slate-400" />
+                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    No hay redes sociales configuradas todavía.
+                  </p>
+                  <p className="text-tiny text-slate-400">
+                    Haz clic en &quot;Agregar Red Social&quot; para añadir Facebook, Instagram, TikTok, etc.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {(settings.redes_sociales || []).map((red, idx) => {
+                    const previewSrc =
+                      socialImagePreviews[idx] ||
+                      (red.imagen_url
+                        ? red.imagen_url.startsWith('http') || red.imagen_url.startsWith('/assets/')
+                          ? red.imagen_url
+                          : `${apiBaseUrl}${red.imagen_url.startsWith('/') ? red.imagen_url : `/${red.imagen_url}`}`
+                        : null);
+
+                    const updateRed = (patch: Partial<SocialNetworkItem>) => {
+                      const next = [...(settings.redes_sociales || [])];
+                      next[idx] = { ...next[idx], ...patch };
+                      setSettings({ ...settings, redes_sociales: next });
+                    };
+
+                    const removeRed = () => {
+                      const next = (settings.redes_sociales || []).filter((_, i) => i !== idx);
+                      const nextFiles: Record<number, File> = {};
+                      const nextPreviews: Record<number, string> = {};
+                      Object.entries(socialImageFiles).forEach(([k, file]) => {
+                        const ki = Number(k);
+                        if (ki < idx) nextFiles[ki] = file;
+                        else if (ki > idx) nextFiles[ki - 1] = file;
+                      });
+                      Object.entries(socialImagePreviews).forEach(([k, url]) => {
+                        const ki = Number(k);
+                        if (ki < idx) nextPreviews[ki] = url;
+                        else if (ki > idx) nextPreviews[ki - 1] = url;
+                      });
+                      setSocialImageFiles(nextFiles);
+                      setSocialImagePreviews(nextPreviews);
+                      setSettings({ ...settings, redes_sociales: next });
+                    };
+
+                    return (
+                      <div
+                        key={red.id || idx}
+                        className="p-4 rounded-sm border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-dark-bg/60 grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
+                      >
+                        {/* Preview + Upload */}
+                        <div className="md:col-span-3 flex items-center gap-3">
+                          <div className="w-12 h-12 rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-surface flex items-center justify-center overflow-hidden shrink-0">
+                            {previewSrc ? (
+                              <img
+                                src={previewSrc}
+                                alt={red.nombre || 'Red social'}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <Globe size={18} className="text-slate-400" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <label className="block text-tiny font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                              Imagen / Ícono
+                            </label>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  setSocialImageFiles((prev) => ({ ...prev, [idx]: file }));
+                                  setSocialImagePreviews((prev) => ({
+                                    ...prev,
+                                    [idx]: URL.createObjectURL(file),
+                                  }));
+                                }
+                              }}
+                              className="w-full text-[11px] text-slate-500 dark:text-slate-400 file:mr-2 file:py-1 file:px-2 file:rounded-sm file:border-0 file:text-[10px] file:font-bold file:bg-primary/10 file:text-primary dark:file:text-secondary cursor-pointer"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Nombre */}
+                        <div className="md:col-span-4">
+                          <label className="block text-tiny font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Nombre de la Red *
+                          </label>
+                          <input
+                            type="text"
+                            value={red.nombre}
+                            onChange={(e) => updateRed({ nombre: e.target.value })}
+                            placeholder="Ej. Instagram"
+                            className="w-full px-2.5 py-1.5 rounded-sm text-small font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-surface text-slate-800 dark:text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                          />
+                        </div>
+
+                        {/* Link */}
+                        <div className="md:col-span-4">
+                          <label className="block text-tiny font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Link (URL) *
+                          </label>
+                          <input
+                            type="url"
+                            value={red.url}
+                            onChange={(e) => updateRed({ url: e.target.value })}
+                            placeholder="https://instagram.com/odontocool"
+                            className="w-full px-2.5 py-1.5 rounded-sm text-small font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-surface text-slate-800 dark:text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                          />
+                        </div>
+
+                        {/* Eliminar */}
+                        <div className="md:col-span-1 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={removeRed}
+                            title="Eliminar red social"
+                            className="p-2 rounded-sm text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-colors cursor-pointer"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* TAB 3: VISIBILIDAD DE SECCIONES */}
           {activeTab === 'secciones' && (
             <div className="space-y-6 animate-fade-in">
@@ -561,10 +669,11 @@ export const LandingConfigPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 {[
-                  { key: 'hero', title: 'Sección Hero & Portada', desc: 'Encabezado principal y métricas' },
+                  { key: 'hero', title: 'Sección Hero & Portada', desc: 'Encabezado principal y portada' },
                   { key: 'especialidades', title: 'Especialidades / Tratamientos', desc: 'Tarjetas de tratamientos dentales' },
                   { key: 'doctores', title: 'Vitrina de Doctores', desc: 'Equipo médico destacado' },
                   { key: 'instalaciones', title: 'Instalaciones & Tecnología', desc: 'Galería de fotos de la clínica' },
+                  { key: 'sucursales', title: 'Sucursales & Ubicaciones', desc: 'Sedes activas y mapa de la clínica' },
                   { key: 'articulos', title: 'Consejos & Artículos', desc: 'Módulo de blog y salud oral' },
                   { key: 'faqs', title: 'Preguntas Frecuentes (FAQ)', desc: 'Acordeón de dudas comunes' },
                 ].map((item) => {

@@ -2,7 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { X, Plus, Trash2, Stethoscope, Save } from 'lucide-react';
 import type { Doctor, DoctorFormData } from '../types/doctor';
 import type { User } from '../../auth/store/authStore';
+import type { Sucursal } from '../../sucursales/types/sucursal';
 import { getUsersApi } from '../../users/services/userService';
+import { getSucursalesApi } from '../../sucursales/services/sucursalService';
+import { getDoctoresApi } from '../services/doctorService';
 
 interface DoctorFormPanelProps {
   onSubmit: (data: DoctorFormData) => Promise<void>;
@@ -18,7 +21,10 @@ export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
   isReadOnly = false,
 }) => {
   const [users, setUsers] = useState<User[]>([]);
+  const [linkedDoctorUserIds, setLinkedDoctorUserIds] = useState<Set<number>>(new Set());
+  const [sucursales, setSucursales] = useState<Sucursal[]>([]);
   const [usuarioId, setUsuarioId] = useState<number | ''>('');
+  const [sucursalId, setSucursalId] = useState<number | ''>('');
   const [nombre, setNombre] = useState('');
   const [apellido, setApellido] = useState('');
   const [telefonos, setTelefonos] = useState<string[]>(['']);
@@ -28,14 +34,19 @@ export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getUsersApi()
-      .then((uList) => setUsers(uList))
+    Promise.all([getUsersApi(), getSucursalesApi(), getDoctoresApi()])
+      .then(([uList, sList, dList]) => {
+        setUsers(uList);
+        setSucursales(sList);
+        setLinkedDoctorUserIds(new Set(dList.map((d) => Number(d.usuario_id))));
+      })
       .catch(() => {});
-  }, []);
+  }, [doctor]);
 
   useEffect(() => {
     if (doctor) {
       setUsuarioId(doctor.usuario_id);
+      setSucursalId(doctor.sucursal_id || '');
       setNombre(doctor.nombre || '');
       setApellido(doctor.apellido || '');
       setTelefonos(doctor.telefonos && doctor.telefonos.length > 0 ? doctor.telefonos : ['']);
@@ -46,6 +57,7 @@ export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
       );
     } else {
       setUsuarioId('');
+      setSucursalId('');
       setNombre('');
       setApellido('');
       setTelefonos(['']);
@@ -92,6 +104,10 @@ export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
       setError('Debes seleccionar un usuario del sistema para vincular al doctor.');
       return;
     }
+    if (!sucursalId) {
+      setError('Debes seleccionar la sucursal a la que se asignará el doctor.');
+      return;
+    }
     if (!nombre.trim() || !apellido.trim()) {
       setError('Nombre y apellido son campos obligatorios.');
       return;
@@ -103,7 +119,7 @@ export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
     try {
       await onSubmit({
         usuario_id: Number(usuarioId),
-        sucursal_id: 1, // Default main branch
+        sucursal_id: Number(sucursalId),
         nombre: nombre.trim(),
         apellido: apellido.trim(),
         telefonos: telefonos.filter((t) => t.trim() !== ''),
@@ -116,6 +132,13 @@ export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
   };
 
   const isEdit = Boolean(doctor);
+
+  const availableUsers = users.filter((u) => {
+    if (isEdit && doctor && Number(u.id) === Number(doctor.usuario_id)) {
+      return true;
+    }
+    return !u.doctor && !linkedDoctorUserIds.has(Number(u.id));
+  });
 
   return (
     <div className="bg-white dark:bg-dark-surface border border-slate-200 dark:border-slate-800 rounded-sm shadow-sm flex flex-col">
@@ -155,14 +178,34 @@ export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
               </label>
               <select
                 value={usuarioId}
-                onChange={(e) => setUsuarioId(Number(e.target.value))}
+                onChange={(e) => setUsuarioId(e.target.value ? Number(e.target.value) : '')}
                 disabled={isReadOnly || isEdit}
                 className="w-full px-2.5 py-1.5 rounded-sm text-small font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-surface text-primary-dark dark:text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-60 transition-all cursor-pointer"
               >
                 <option value="">-- Seleccionar Usuario --</option>
-                {users.map((u) => (
+                {availableUsers.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name || u.email} ({u.rol?.nombre || 'Usuario'})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Sucursal Asignada */}
+            <div>
+              <label className="block text-tiny font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Sucursal Asignada <span className="text-rose-500">*</span>
+              </label>
+              <select
+                value={sucursalId}
+                onChange={(e) => setSucursalId(e.target.value ? Number(e.target.value) : '')}
+                disabled={isReadOnly}
+                className="w-full px-2.5 py-1.5 rounded-sm text-small font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-surface text-primary-dark dark:text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-60 transition-all cursor-pointer"
+              >
+                <option value="">-- Seleccionar Sucursal --</option>
+                {sucursales.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nombre || s.ubicacion} ({s.codigo_sucursal})
                   </option>
                 ))}
               </select>

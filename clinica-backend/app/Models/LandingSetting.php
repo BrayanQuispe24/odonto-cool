@@ -54,9 +54,11 @@ class LandingSetting extends Model
                 'especialidades' => true,
                 'doctores' => true,
                 'instalaciones' => true,
+                'sucursales' => true,
                 'articulos' => true,
                 'faqs' => true,
             ],
+            'redes_sociales' => [],
             'anuncio_top' => [
                 'activo' => false,
                 'mensaje' => '¡Nueva sucursal disponible! Agenda tu cita con 20% de descuento este mes.',

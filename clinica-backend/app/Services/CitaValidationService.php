@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Cita;
+use App\Models\Doctor;
 use App\Models\Sucursal;
 
 class CitaValidationService
@@ -158,5 +159,22 @@ class CitaValidationService
             'citas_ocupadas' => $citasOcupadas,
             'mensaje' => $mensaje,
         ];
+    }
+
+    /**
+     * Valida que el doctor pertenezca a la misma sucursal de la cita.
+     */
+    public function validarDoctorEnSucursal(int $doctorId, int $sucursalId): ?string
+    {
+        $doctor = Doctor::find($doctorId);
+        if (!$doctor) {
+            return 'El doctor especificado no existe.';
+        }
+
+        if ((int) $doctor->sucursal_id !== $sucursalId) {
+            return 'El doctor seleccionado no pertenece a la sucursal de la cita.';
+        }
+
+        return null;
     }
 }

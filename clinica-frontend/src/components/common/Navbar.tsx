@@ -52,7 +52,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       setScrollProgress(progress);
       setIsScrolled(scrollTop > 30);
 
-      const sections = ['hero', 'especialidades', 'especialistas', 'tecnologia', 'historias', 'faq'];
+      const sections = ['hero', 'especialidades', 'especialistas', 'tecnologia', 'sucursales', 'historias', 'faq'];
       const scrollPosition = window.scrollY + window.innerHeight * 0.35;
 
       for (const sectionId of sections) {
@@ -78,6 +78,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { href: '#especialidades', label: 'Tratamientos', id: 'especialidades' },
     { href: '#especialistas', label: 'Especialistas', id: 'especialistas' },
     { href: '#tecnologia', label: 'Tecnología', id: 'tecnologia' },
+    { href: '#sucursales', label: 'Sucursales', id: 'sucursales' },
     { href: '#historias', label: 'Consejos', id: 'historias' },
     { href: '#faq', label: 'Preguntas', id: 'faq' },
   ];

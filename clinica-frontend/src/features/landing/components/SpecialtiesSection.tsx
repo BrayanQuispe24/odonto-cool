@@ -204,7 +204,7 @@ export const SpecialtiesSection: React.FC<SpecialtiesSectionProps> = ({
                     {card.precio !== undefined && card.precio !== null && (
                       <div className="flex justify-between items-center text-xs sm:text-sm">
                         <span className="text-white/70 font-medium">Precio de referencia:</span>
-                        <span className="font-bold text-white">${Number(card.precio).toFixed(2)}</span>
+                        <span className="font-bold text-white">Bs. {Number(card.precio).toFixed(2)}</span>
                       </div>
                     )}
                     {card.duracion !== undefined && card.duracion !== null && (

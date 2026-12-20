@@ -326,7 +326,7 @@ export const CitaDetailsModal: React.FC<CitaDetailsModalProps> = ({
             Cerrar
           </button>
 
-          {onEdit && (
+          {onEdit && cita.estado !== 'finalizada' && (
             <button
               type="button"
               onClick={() => {

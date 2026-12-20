@@ -318,13 +318,15 @@ export const CitaTable: React.FC<CitaTableProps> = ({
                           <Eye size={13} />
                         </button>
                       )}
-                      <button
-                        onClick={() => onEdit(cita)}
-                        title="Editar"
-                        className="p-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-dark-bg dark:hover:bg-slate-800 text-primary dark:text-secondary transition-colors"
-                      >
-                        <Edit2 size={13} />
-                      </button>
+                      {cita.estado !== 'finalizada' && (
+                        <button
+                          onClick={() => onEdit(cita)}
+                          title="Editar"
+                          className="p-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-dark-bg dark:hover:bg-slate-800 text-primary dark:text-secondary transition-colors"
+                        >
+                          <Edit2 size={13} />
+                        </button>
+                      )}
                       <button
                         onClick={() => onDelete(cita)}
                         title="Eliminar"
@@ -450,13 +452,15 @@ export const CitaTable: React.FC<CitaTableProps> = ({
                                 <Eye size={13} />
                               </button>
                             )}
-                            <button
-                              onClick={() => onEdit(cita)}
-                              title="Editar"
-                              className="p-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-dark-bg dark:hover:bg-slate-800 text-primary dark:text-secondary transition-colors"
-                            >
-                              <Edit2 size={13} />
-                            </button>
+                            {cita.estado !== 'finalizada' && (
+                              <button
+                                onClick={() => onEdit(cita)}
+                                title="Editar"
+                                className="p-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-dark-bg dark:hover:bg-slate-800 text-primary dark:text-secondary transition-colors"
+                              >
+                                <Edit2 size={13} />
+                              </button>
+                            )}
                             <button
                               onClick={() => onDelete(cita)}
                               title="Eliminar"

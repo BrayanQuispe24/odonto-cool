@@ -20,9 +20,32 @@ class LoginAction
                 'status' => 401
             ];
         }
+
+        $usuario->load(['rol', 'doctor']);
+
+        if ($usuario->rol && $usuario->rol->nombre === 'Doctor') {
+            if (!$usuario->doctor) {
+                return [
+                    'message' => 'Tu cuenta aún no tiene un perfil de doctor asignado. Contacta al administrador.',
+                    'status' => 403
+                ];
+            }
+
+            $effectiveSucursalId = $usuario->sucursal_id ?: $usuario->doctor->sucursal_id;
+            if (!$effectiveSucursalId) {
+                return [
+                    'message' => 'Tu cuenta aún no tiene una sucursal asignada. Contacta al administrador.',
+                    'status' => 403
+                ];
+            }
+
+            if (!$usuario->sucursal_id && $effectiveSucursalId) {
+                $usuario->sucursal_id = $effectiveSucursalId;
+            }
+        }
+
         //creamos el token
         $token = $usuario->createToken('auth_token')->plainTextToken;
-        $usuario->load(['rol', 'doctor']);
         return [
             'token' => $token,
             'usuario' => $usuario,

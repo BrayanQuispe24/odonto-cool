@@ -16,6 +16,11 @@ export interface AssignDoctorResponse {
   doctor: Doctor;
 }
 
+export const getPublicSucursalesApi = async (): Promise<Sucursal[]> => {
+  const response = await api.get<SucursalesResponse>('/public/sucursales');
+  return response.data.sucursales;
+};
+
 export const getSucursalesApi = async (): Promise<Sucursal[]> => {
   const response = await api.get<SucursalesResponse>('/sucursales');
   return response.data.sucursales;
