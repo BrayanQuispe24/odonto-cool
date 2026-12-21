@@ -177,4 +177,79 @@ class CitaValidationService
 
         return null;
     }
+
+    /**
+     * Calcula los bloques horarios disponibles (por defecto de 60 minutos) para un doctor en una fecha,
+     * sin exponer datos personales de otros pacientes.
+     */
+    public function getSlotsDisponibles(
+        int $doctorId,
+        int $sucursalId,
+        string $fecha,
+        int $duracionMinutos = 60
+    ): array {
+        $doctorSucursalErr = $this->validarDoctorEnSucursal($doctorId, $sucursalId);
+        if ($doctorSucursalErr) {
+            return [
+                'doctor_id' => $doctorId,
+                'sucursal_id' => $sucursalId,
+                'fecha' => $fecha,
+                'duracion_minutos' => $duracionMinutos,
+                'horario_sucursal' => null,
+                'slots_disponibles' => [],
+                'mensaje' => $doctorSucursalErr,
+            ];
+        }
+
+        $sucursal = Sucursal::find($sucursalId);
+        $horarioStr = $sucursal && $sucursal->horario_atencion ? $sucursal->horario_atencion : '08:00 - 20:00';
+
+        if (!preg_match('/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/', $horarioStr, $matches)) {
+            $matches = [null, '08:00', '20:00'];
+        }
+
+        $aperturaTs = strtotime(sprintf('%05s', $matches[1]));
+        $cierreTs = strtotime(sprintf('%05s', $matches[2]));
+        $stepSeconds = $duracionMinutos * 60;
+
+        $citasOcupadas = Cita::query()
+            ->where('doctor_id', $doctorId)
+            ->where('fecha', $fecha)
+            ->where('estado', '!=', 'cancelada')
+            ->get(['hora_inicio', 'hora_fin'])
+            ->map(fn ($cita) => [
+                'inicio' => strtotime(substr((string) $cita->hora_inicio, 0, 5)),
+                'fin' => strtotime(substr((string) $cita->hora_fin, 0, 5)),
+            ])
+            ->all();
+
+        $slotsDisponibles = [];
+        for ($slotStart = $aperturaTs; ($slotStart + $stepSeconds) <= $cierreTs; $slotStart += $stepSeconds) {
+            $slotEnd = $slotStart + $stepSeconds;
+            $ocupado = false;
+
+            foreach ($citasOcupadas as $cita) {
+                if ($cita['inicio'] < $slotEnd && $cita['fin'] > $slotStart) {
+                    $ocupado = true;
+                    break;
+                }
+            }
+
+            if (!$ocupado) {
+                $slotsDisponibles[] = [
+                    'hora_inicio' => date('H:i', $slotStart),
+                    'hora_fin' => date('H:i', $slotEnd),
+                ];
+            }
+        }
+
+        return [
+            'doctor_id' => $doctorId,
+            'sucursal_id' => $sucursalId,
+            'fecha' => $fecha,
+            'duracion_minutos' => $duracionMinutos,
+            'horario_sucursal' => $horarioStr,
+            'slots_disponibles' => $slotsDisponibles,
+        ];
+    }
 }

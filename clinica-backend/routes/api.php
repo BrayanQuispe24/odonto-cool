@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\ProformaController;
 use App\Http\Controllers\Api\ConsejoController;
 use App\Http\Controllers\Api\LandingSettingController;
 use App\Http\Controllers\Api\LandingFaqController;
+use App\Http\Controllers\Api\N8nIntegrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
@@ -118,3 +119,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/backups/{filename}', [BackupController::class, 'destroy']);
     });
 });
+
+// Endpoints máquina-a-máquina para workflows de n8n
+Route::prefix('n8n')
+    ->middleware(['n8n.auth', 'throttle:60,1'])
+    ->group(function () {
+        Route::get('/sucursales', [N8nIntegrationController::class, 'sucursales']);
+        Route::get('/doctores', [N8nIntegrationController::class, 'doctores']);
+        Route::get('/servicios', [N8nIntegrationController::class, 'servicios']);
+        Route::get('/disponibilidad', [N8nIntegrationController::class, 'disponibilidad']);
+        Route::get('/pacientes/buscar', [N8nIntegrationController::class, 'buscarPaciente']);
+        Route::post('/citas', [N8nIntegrationController::class, 'storeCita']);
+    });

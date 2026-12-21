@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureHasRole::class,
+            'n8n.auth' => \App\Http\Middleware\VerifyN8nApiKey::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
