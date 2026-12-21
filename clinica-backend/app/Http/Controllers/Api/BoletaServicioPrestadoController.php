@@ -9,7 +9,9 @@ use App\Actions\Boleta\StoreBoletaAction;
 use App\DTOs\Boleta\StoreBoletaDTO;
 use App\Http\Controllers\Controller;
 use App\Models\BoletaServicioPrestado;
+use App\Models\Cita;
 use App\Models\Cuota;
+use App\Models\Doctor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -60,6 +62,7 @@ class BoletaServicioPrestadoController extends Controller
         $request->validate([
             'cita_id' => 'nullable|integer|exists:citas,id',
             'paciente_id' => 'nullable|integer|exists:pacientes,id',
+            'nombre_paciente_unregistered' => 'nullable|string|max:255',
             'doctor_id' => 'nullable|integer|exists:doctores,id',
             'monto_total' => 'required|numeric|min:0',
             'tipo_paga' => 'nullable|string',
@@ -79,7 +82,37 @@ class BoletaServicioPrestadoController extends Controller
             'cuotas' => 'nullable|array',
         ]);
 
-        $dto = StoreBoletaDTO::fromArray($request->all());
+        $data = $request->all();
+        $user = $request->user();
+
+        if (!empty($data['cita_id'])) {
+            $cita = Cita::find((int) $data['cita_id']);
+            if (!$cita || $cita->estado !== 'finalizada') {
+                return response()->json([
+                    'message' => 'Solo se pueden generar boletas para citas con estado finalizada.',
+                ], 422);
+            }
+        } else {
+            $hasPacienteId = !empty($data['paciente_id']);
+            $hasUnregistered = isset($data['nombre_paciente_unregistered']) && trim((string) $data['nombre_paciente_unregistered']) !== '';
+            if (!$hasPacienteId && !$hasUnregistered) {
+                return response()->json([
+                    'message' => 'Debe seleccionar un paciente registrado o ingresar el nombre del paciente no registrado.',
+                ], 422);
+            }
+
+            if ($user && $user->rol && $user->rol->nombre === 'Doctor') {
+                $loggedDoctor = Doctor::where('usuario_id', $user->id)->first();
+                if (!$loggedDoctor) {
+                    return response()->json([
+                        'message' => 'No se encontró un perfil de doctor asociado al usuario autenticado.',
+                    ], 422);
+                }
+                $data['doctor_id'] = $loggedDoctor->id;
+            }
+        }
+
+        $dto = StoreBoletaDTO::fromArray($data);
         $boleta = $action->execute($dto);
 
         return response()->json([

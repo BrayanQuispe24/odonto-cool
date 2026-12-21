@@ -20,6 +20,14 @@ class UpdateCitaAction
             'estado' => $dto->estado,
         ], fn($val) => !is_null($val));
 
+        if ($dto->has_paciente_id && is_null($dto->paciente_id)) {
+            $data['paciente_id'] = null;
+        }
+
+        if ($dto->has_nombre_paciente_unregistered && is_null($dto->nombre_paciente_unregistered)) {
+            $data['nombre_paciente_unregistered'] = null;
+        }
+
         $cita->update($data);
 
         return $cita->fresh(['doctor.usuario', 'sucursal', 'paciente', 'boletaServicioPrestado']);

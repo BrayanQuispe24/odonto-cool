@@ -214,12 +214,12 @@ class CitaValidationService
 
         $citasOcupadas = Cita::query()
             ->where('doctor_id', $doctorId)
-            ->where('fecha', $fecha)
+            ->whereDate('fecha', $fecha)
             ->where('estado', '!=', 'cancelada')
             ->get(['hora_inicio', 'hora_fin'])
             ->map(fn ($cita) => [
-                'inicio' => strtotime(substr((string) $cita->hora_inicio, 0, 5)),
-                'fin' => strtotime(substr((string) $cita->hora_fin, 0, 5)),
+                'inicio' => strtotime((string) $cita->hora_inicio),
+                'fin' => strtotime((string) $cita->hora_fin),
             ])
             ->all();
 

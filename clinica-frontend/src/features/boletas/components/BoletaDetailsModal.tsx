@@ -238,7 +238,7 @@ export const BoletaDetailsModal: React.FC<BoletaDetailsModalProps> = ({
     ? `${boleta.paciente.nombre} ${boleta.paciente.apellido}`
     : boleta.cita?.paciente
     ? `${boleta.cita.paciente.nombre} ${boleta.cita.paciente.apellido}`
-    : boleta.cita?.nombre_paciente_unregistered || 'Paciente General';
+    : boleta.nombre_paciente_unregistered || boleta.cita?.nombre_paciente_unregistered || 'Paciente General';
 
   const doctorName = boleta.doctor
     ? `Dr. ${boleta.doctor.nombre} ${boleta.doctor.apellido}`

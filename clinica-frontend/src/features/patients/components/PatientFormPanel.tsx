@@ -7,17 +7,25 @@ import { getSucursalesApi } from '../../sucursales/services/sucursalService';
 interface PatientFormPanelProps {
   onSubmit: (data: PacienteFormData) => Promise<void>;
   onCancel: () => void;
+  initialNombre?: string;
 }
 
 export const PatientFormPanel: React.FC<PatientFormPanelProps> = ({
   onSubmit,
   onCancel,
+  initialNombre = '',
 }) => {
   const [codigoPaciente, setCodigoPaciente] = useState(`PAC-${Math.floor(100 + Math.random() * 900)}`);
   const [sucursalId, setSucursalId] = useState<number | ''>(1);
   const [sucursales, setSucursales] = useState<Sucursal[]>([]);
-  const [nombre, setNombre] = useState('');
-  const [apellido, setApellido] = useState('');
+  const [nombre, setNombre] = useState(() => {
+    const parts = initialNombre.trim().split(/\s+/).filter(Boolean);
+    return parts[0] || '';
+  });
+  const [apellido, setApellido] = useState(() => {
+    const parts = initialNombre.trim().split(/\s+/).filter(Boolean);
+    return parts.slice(1).join(' ');
+  });
   const [edad, setEdad] = useState<number | ''>('');
   const [sexo, setSexo] = useState('Masculino');
   const [celular, setCelular] = useState('');

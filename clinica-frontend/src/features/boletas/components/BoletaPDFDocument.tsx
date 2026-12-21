@@ -254,7 +254,7 @@ export const BoletaPDFDocument: React.FC<BoletaPDFDocumentProps> = ({ boleta }) 
     ? `${boleta.paciente.nombre} ${boleta.paciente.apellido}`
     : boleta.cita?.paciente
     ? `${boleta.cita.paciente.nombre} ${boleta.cita.paciente.apellido}`
-    : boleta.cita?.nombre_paciente_unregistered || 'Paciente General';
+    : boleta.nombre_paciente_unregistered || boleta.cita?.nombre_paciente_unregistered || 'Paciente General';
   const hc = pac?.codigo_paciente || 'N/A';
 
   const doc = boleta.doctor || boleta.cita?.doctor;

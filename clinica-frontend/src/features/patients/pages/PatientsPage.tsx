@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { UserCheck, FileText, Activity, Clock, Trash2, AlertCircle, Plus, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../../../components/ui/Button';
@@ -19,11 +20,26 @@ import {
 } from '../services/patientService';
 
 export const PatientsPage: React.FC = () => {
+  const location = useLocation();
+  const navState = location.state as { openRegisterForm?: boolean; prefillNombre?: string } | null;
+
   const [patients, setPatients] = useState<Paciente[]>([]);
   const [selectedPatient, setSelectedPatient] = useState<Paciente | null>(null);
-  const [mainTab, setMainTab] = useState<'list' | 'form' | 'detail'>('list');
+  const [mainTab, setMainTab] = useState<'list' | 'form' | 'detail'>(
+    navState?.openRegisterForm ? 'form' : 'list'
+  );
+  const [prefillNombre, setPrefillNombre] = useState<string>(navState?.prefillNombre || '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (navState?.openRegisterForm) {
+      setMainTab('form');
+      if (navState.prefillNombre) {
+        setPrefillNombre(navState.prefillNombre);
+      }
+    }
+  }, [navState]);
 
   // Modals state
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -127,7 +143,11 @@ export const PatientsPage: React.FC = () => {
         <div className="w-full lg:w-4/5 mx-auto animate-fade-in">
           <PatientFormPanel
             onSubmit={handleCreatePatient}
-            onCancel={() => setMainTab('list')}
+            onCancel={() => {
+              setPrefillNombre('');
+              setMainTab('list');
+            }}
+            initialNombre={prefillNombre}
           />
         </div>
       )}

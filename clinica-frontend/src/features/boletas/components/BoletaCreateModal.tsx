@@ -67,7 +67,15 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
 
   const [selectedCitaId, setSelectedCitaId] = useState<number | ''>('');
   const [selectedPacienteId, setSelectedPacienteId] = useState<number | ''>('');
+  const [isUnregisteredPatient, setIsUnregisteredPatient] = useState<boolean>(false);
+  const [nombreUnregistered, setNombreUnregistered] = useState<string>('');
   const [selectedDoctorId, setSelectedDoctorId] = useState<number | ''>('');
+
+  const isDoctorRole = user?.rol?.nombre === 'Doctor';
+  const loggedDoctor = useMemo(
+    () => (isDoctorRole && user?.id ? doctores.find((d) => String(d.usuario_id) === String(user.id)) || null : null),
+    [isDoctorRole, user?.id, doctores]
+  );
 
   const [hasCita, setHasCita] = useState<boolean>(true);
 
@@ -102,18 +110,23 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
   useEffect(() => {
     if (isActive) {
       Promise.all([
-        getCitasApi(),
+        getCitasApi({ estado: 'finalizada' }),
         getServiciosApi(),
         getDientesApi(),
         getPacientesApi(),
         getDoctoresApi(),
       ])
         .then(([cList, sList, dList, pList, docList]) => {
-          setCitas(cList);
+          setCitas(cList.filter((c) => c.estado === 'finalizada'));
           setServicios(sList);
           setDientes(dList);
           setPacientes(pList);
           setDoctores(docList);
+
+          const currentIsDoctor = user?.rol?.nombre === 'Doctor';
+          const currentLoggedDoc = currentIsDoctor && user?.id
+            ? docList.find((d) => String(d.usuario_id) === String(user.id))
+            : null;
 
           if (preselectedCita) {
             setSelectedCitaId(preselectedCita.id);
@@ -123,8 +136,12 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
             setHasCita(false);
             if (preloadedProforma.paciente_id) {
               setSelectedPacienteId(preloadedProforma.paciente_id);
+              setIsUnregisteredPatient(false);
+              setNombreUnregistered('');
             }
-            if (preloadedProforma.doctor_id) {
+            if (currentLoggedDoc) {
+              setSelectedDoctorId(currentLoggedDoc.id);
+            } else if (preloadedProforma.doctor_id) {
               setSelectedDoctorId(preloadedProforma.doctor_id);
             }
             if (preloadedProforma.detalles && preloadedProforma.detalles.length > 0) {
@@ -253,8 +270,19 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
       return;
     }
 
-    if (!hasCita && (!selectedPacienteId || !selectedDoctorId)) {
-      setError('Debes seleccionar un Paciente y un Doctor.');
+    if (!hasCita && !isUnregisteredPatient && !selectedPacienteId) {
+      setError('Debes seleccionar un paciente registrado o marcar la casilla de paciente no registrado.');
+      return;
+    }
+
+    if (!hasCita && isUnregisteredPatient && !nombreUnregistered.trim()) {
+      setError('Escribe el nombre del paciente no registrado.');
+      return;
+    }
+
+    const effectiveDoctorId = !hasCita && loggedDoctor ? loggedDoctor.id : selectedDoctorId;
+    if (!hasCita && !effectiveDoctorId) {
+      setError('Debes seleccionar un Doctor.');
       return;
     }
 
@@ -271,10 +299,12 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
 
       let doctorId = activeCita?.doctor_id || null;
       let pacienteId = activeCita?.paciente_id || null;
+      let nombrePacienteUnregistered = !pacienteId ? activeCita?.nombre_paciente_unregistered || null : null;
 
       if (!hasCita || !selectedCitaId) {
-        doctorId = selectedDoctorId ? Number(selectedDoctorId) : null;
-        pacienteId = selectedPacienteId ? Number(selectedPacienteId) : null;
+        doctorId = effectiveDoctorId ? Number(effectiveDoctorId) : null;
+        pacienteId = !isUnregisteredPatient && selectedPacienteId ? Number(selectedPacienteId) : null;
+        nombrePacienteUnregistered = isUnregisteredPatient ? nombreUnregistered.trim() : null;
       }
 
       const isContado = tipoPaga === 'Contado';
@@ -294,6 +324,7 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
       await onSubmit({
         cita_id: hasCita && selectedCitaId ? Number(selectedCitaId) : null,
         paciente_id: pacienteId,
+        nombre_paciente_unregistered: nombrePacienteUnregistered,
         doctor_id: doctorId,
         fecha_emision: new Date().toISOString().split('T')[0],
         emitido_por: emitidoPor,
@@ -314,6 +345,8 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
       setCostoLaboratorio(0);
       setPorcentajeComisionDr(40);
       setMontoCuenta1(0);
+      setIsUnregisteredPatient(false);
+      setNombreUnregistered('');
       if (onClose) onClose();
       if (onCancel) onCancel();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -359,6 +392,8 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
                   onClick={() => {
                     setHasCita(true);
                     setSelectedPacienteId('');
+                    setIsUnregisteredPatient(false);
+                    setNombreUnregistered('');
                     setSelectedDoctorId('');
                   }}
                   className={segmentClass(hasCita)}
@@ -371,6 +406,9 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
                   onClick={() => {
                     setHasCita(false);
                     setSelectedCitaId('');
+                    if (loggedDoctor) {
+                      setSelectedDoctorId(loggedDoctor.id);
+                    }
                   }}
                   className={`${segmentClass(!hasCita)} border-l border-slate-300 dark:border-slate-700`}
                 >
@@ -397,7 +435,11 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
                     onChange={(e) => setSelectedCitaId(e.target.value ? Number(e.target.value) : '')}
                     className={`${inputClass} cursor-pointer`}
                   >
-                    <option value="">-- Seleccionar Cita Médica --</option>
+                    <option value="">
+                      {citas.length === 0
+                        ? '-- No hay citas finalizadas disponibles --'
+                        : '-- Seleccionar Cita Médica Finalizada --'}
+                    </option>
                     {citas.map((c) => {
                       const pac = c.paciente
                         ? `${c.paciente.nombre} ${c.paciente.apellido}`
@@ -450,22 +492,48 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
             {!hasCita && !preselectedCita && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className={labelClass}>
-                    Paciente <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    id="boleta-paciente-select"
-                    value={selectedPacienteId}
-                    onChange={(e) => setSelectedPacienteId(e.target.value ? Number(e.target.value) : '')}
-                    className={`${inputClass} cursor-pointer`}
-                  >
-                    <option value="">-- Seleccionar Paciente --</option>
-                    {pacientes.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.nombre} {p.apellido} (HC: {p.codigo_paciente})
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className={`${labelClass} mb-0`}>
+                      Paciente <span className="text-rose-500">*</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 text-tiny text-slate-600 dark:text-slate-400 font-semibold cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={isUnregisteredPatient}
+                        onChange={(e) => {
+                          setIsUnregisteredPatient(e.target.checked);
+                          setSelectedPacienteId('');
+                          setNombreUnregistered('');
+                        }}
+                        className="rounded border-slate-300 text-primary focus:ring-primary"
+                      />
+                      <span>No registrado</span>
+                    </label>
+                  </div>
+                  {isUnregisteredPatient ? (
+                    <input
+                      id="boleta-paciente-unregistered"
+                      type="text"
+                      value={nombreUnregistered}
+                      onChange={(e) => setNombreUnregistered(e.target.value)}
+                      placeholder="Escriba nombre completo del paciente..."
+                      className={inputClass}
+                    />
+                  ) : (
+                    <select
+                      id="boleta-paciente-select"
+                      value={selectedPacienteId}
+                      onChange={(e) => setSelectedPacienteId(e.target.value ? Number(e.target.value) : '')}
+                      className={`${inputClass} cursor-pointer`}
+                    >
+                      <option value="">-- Seleccionar Paciente --</option>
+                      {pacientes.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.nombre} {p.apellido} (HC: {p.codigo_paciente})
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
                 <div>
                   <label className={labelClass}>
@@ -473,9 +541,10 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
                   </label>
                   <select
                     id="boleta-doctor-select"
-                    value={selectedDoctorId}
+                    value={loggedDoctor ? loggedDoctor.id : selectedDoctorId}
                     onChange={(e) => setSelectedDoctorId(e.target.value ? Number(e.target.value) : '')}
-                    className={`${inputClass} cursor-pointer`}
+                    disabled={isDoctorRole}
+                    className={`${inputClass} ${isDoctorRole ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                   >
                     <option value="">-- Seleccionar Doctor --</option>
                     {doctores.map((d) => (

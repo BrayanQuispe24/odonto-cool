@@ -35,6 +35,7 @@ export interface BoletaServicioPrestado {
   id: number;
   cita_id?: number | null;
   paciente_id?: number | null;
+  nombre_paciente_unregistered?: string | null;
   doctor_id?: number | null;
   fecha_emision: string;
   numero_boleta: string;
@@ -69,6 +70,7 @@ export interface DetalleServicioItem {
 export interface BoletaFormData {
   cita_id?: number | null;
   paciente_id?: number | null;
+  nombre_paciente_unregistered?: string | null;
   doctor_id?: number | null;
   fecha_emision: string;
   numero_boleta?: string;

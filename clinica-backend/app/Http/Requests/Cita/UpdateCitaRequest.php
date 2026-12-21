@@ -50,7 +50,7 @@ class UpdateCitaRequest extends FormRequest
 
             $doctorId = (int) ($this->input('doctor_id') ?? $cita?->doctor_id);
             $sucursalId = (int) ($this->input('sucursal_id') ?? $cita?->sucursal_id);
-            $fecha = (string) ($this->input('fecha') ?? $cita?->fecha);
+            $fecha = (string) ($this->input('fecha') ?? $cita?->fecha?->format('Y-m-d'));
             $horaInicio = (string) ($this->input('hora_inicio') ?? $cita?->hora_inicio);
             $horaFin = (string) ($this->input('hora_fin') ?? $cita?->hora_fin);
 

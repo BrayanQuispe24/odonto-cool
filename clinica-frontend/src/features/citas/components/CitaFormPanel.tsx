@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Calendar,
   Clock,
   User,
+  UserPlus,
   Stethoscope,
   Building2,
   AlertTriangle,
@@ -58,6 +60,7 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
   cita,
   onCancelEdit,
 }) => {
+  const navigate = useNavigate();
   const { user } = useAuthStore();
   const isDoctorRole = user?.rol?.nombre === 'Doctor';
 
@@ -502,14 +505,32 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
               </div>
 
               {isUnregisteredPatient ? (
-                <input
-                  type="text"
-                  value={nombreUnregistered}
-                  onChange={(e) => setNombreUnregistered(e.target.value)}
-                  required={isUnregisteredPatient}
-                  placeholder="Escriba nombre completo del paciente..."
-                  className="w-full px-2.5 py-1.5 rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-primary-dark dark:text-white text-small font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-                />
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={nombreUnregistered}
+                    onChange={(e) => setNombreUnregistered(e.target.value)}
+                    required={isUnregisteredPatient}
+                    placeholder="Escriba nombre completo del paciente..."
+                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-dark-bg text-primary-dark dark:text-white text-small font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate('/dashboard/patients', {
+                        state: {
+                          openRegisterForm: true,
+                          prefillNombre: nombreUnregistered.trim(),
+                        },
+                      })
+                    }
+                    title="Ir al formulario de registro de pacientes"
+                    className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm bg-[#0077D4] hover:bg-[#0840A8] text-white text-tiny font-bold transition-colors cursor-pointer"
+                  >
+                    <UserPlus size={13} />
+                    <span>Registrar paciente</span>
+                  </button>
+                </div>
               ) : (
                 <div ref={patientComboboxRef} className="relative">
                   <div className="relative">

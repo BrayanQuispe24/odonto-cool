@@ -17,6 +17,7 @@ class BoletaServicioPrestado extends Model
         'cita_id',
         'doctor_id',
         'paciente_id',
+        'nombre_paciente_unregistered',
         'fecha_emision',
         'numero_boleta',
         'emitido_por',

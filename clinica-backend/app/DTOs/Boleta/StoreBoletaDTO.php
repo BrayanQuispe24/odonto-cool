@@ -7,6 +7,7 @@ class StoreBoletaDTO
     public function __construct(
         public ?int $cita_id,
         public ?int $paciente_id,
+        public ?string $nombre_paciente_unregistered,
         public ?int $doctor_id,
         public string $fecha_emision,
         public string $numero_boleta,
@@ -33,6 +34,7 @@ class StoreBoletaDTO
         return new self(
             cita_id: isset($data['cita_id']) && $data['cita_id'] ? (int) $data['cita_id'] : null,
             paciente_id: isset($data['paciente_id']) && $data['paciente_id'] ? (int) $data['paciente_id'] : null,
+            nombre_paciente_unregistered: isset($data['nombre_paciente_unregistered']) && trim((string) $data['nombre_paciente_unregistered']) !== '' ? trim((string) $data['nombre_paciente_unregistered']) : null,
             doctor_id: isset($data['doctor_id']) && $data['doctor_id'] ? (int) $data['doctor_id'] : null,
             fecha_emision: $data['fecha_emision'] ?? date('Y-m-d'),
             numero_boleta: $data['numero_boleta'] ?? ('BOL-' . strtoupper(substr(md5(uniqid()), 0, 6))),

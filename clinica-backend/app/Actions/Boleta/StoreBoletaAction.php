@@ -17,6 +17,7 @@ class StoreBoletaAction
             $cita = $dto->cita_id ? Cita::find($dto->cita_id) : null;
             $doctorId = $dto->doctor_id ?: ($cita ? $cita->doctor_id : null);
             $pacienteId = $dto->paciente_id ?: ($cita ? $cita->paciente_id : null);
+            $nombreUnregistered = $dto->nombre_paciente_unregistered ?: ($cita && !$pacienteId ? $cita->nombre_paciente_unregistered : null);
 
             $montoComision = $dto->monto_comision_dr !== null
                 ? $dto->monto_comision_dr
@@ -34,6 +35,7 @@ class StoreBoletaAction
             $boleta = BoletaServicioPrestado::create([
                 'cita_id' => $dto->cita_id,
                 'paciente_id' => $pacienteId,
+                'nombre_paciente_unregistered' => $pacienteId ? null : $nombreUnregistered,
                 'doctor_id' => $doctorId,
                 'fecha_emision' => $dto->fecha_emision,
                 'numero_boleta' => $dto->numero_boleta,

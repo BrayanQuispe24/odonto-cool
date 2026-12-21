@@ -104,7 +104,7 @@ const getPacienteName = (b: BoletaServicioPrestado): string =>
     ? `${b.paciente.nombre} ${b.paciente.apellido}`
     : b.cita?.paciente
     ? `${b.cita.paciente.nombre} ${b.cita.paciente.apellido}`
-    : b.cita?.nombre_paciente_unregistered || 'Paciente General';
+    : b.nombre_paciente_unregistered || b.cita?.nombre_paciente_unregistered || 'Paciente General';
 
 const getComision = (b: BoletaServicioPrestado): number => {
   const labCost = Number(b.costo_laboratorio || 0);
