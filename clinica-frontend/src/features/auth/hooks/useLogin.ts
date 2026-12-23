@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { loginApi, type LoginCredentials, type LoginApiResponse } from '../services/authService';
 import { useAuthStore } from '../store/authStore';
+import { getSafeErrorMessage } from '../../../utils/errorHandler';
 
 export const useLogin = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -26,10 +27,11 @@ export const useLogin = () => {
 
       navigate(redirectTo, { replace: true });
       return data;
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.message ||
-        (err instanceof Error ? err.message : 'Credenciales incorrectas. Verifica tu usuario y contraseña.');
+    } catch (err: unknown) {
+      const errorMessage = getSafeErrorMessage(
+        err,
+        'Credenciales incorrectas. Verifica tu usuario y contraseña.'
+      );
       setError(errorMessage);
       toast.error(errorMessage);
       return null;

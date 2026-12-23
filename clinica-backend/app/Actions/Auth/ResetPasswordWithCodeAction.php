@@ -2,6 +2,7 @@
 
 namespace App\Actions\Auth;
 
+use App\Models\RefreshToken;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,9 @@ class ResetPasswordWithCodeAction
 
             // Revocar sesiones/tokens previos por seguridad
             $user->tokens()->delete();
+            RefreshToken::where('user_id', $user->id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
 
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
         });

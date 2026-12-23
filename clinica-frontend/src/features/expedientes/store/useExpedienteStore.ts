@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+﻿import { create } from 'zustand';
 import type { Expediente } from '../types/expediente';
 import { expedienteService } from '../services/expedienteService';
 
@@ -24,7 +24,7 @@ export const useExpedienteStore = create<ExpedienteState>((set, get) => ({
       set({ expedientes: data, isLoading: false });
     } catch (error: any) {
       set({ 
-        error: error.response?.data?.message || 'Error al cargar los expedientes', 
+        error: getSafeErrorMessage(error, 'Error al cargar los expedientes'), 
         isLoading: false 
       });
     }
@@ -41,7 +41,7 @@ export const useExpedienteStore = create<ExpedienteState>((set, get) => ({
       return newExpediente;
     } catch (error: any) {
       set({ 
-        error: error.response?.data?.message || 'Error al subir el expediente', 
+        error: getSafeErrorMessage(error, 'Error al subir el expediente'), 
         isLoading: false 
       });
       throw error;
@@ -58,10 +58,12 @@ export const useExpedienteStore = create<ExpedienteState>((set, get) => ({
       });
     } catch (error: any) {
       set({ 
-        error: error.response?.data?.message || 'Error al eliminar el expediente', 
+        error: getSafeErrorMessage(error, 'Error al eliminar el expediente'), 
         isLoading: false 
       });
       throw error;
     }
   },
 }));
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

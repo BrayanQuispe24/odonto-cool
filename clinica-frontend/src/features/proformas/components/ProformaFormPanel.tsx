@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import {
   FileText,
   Plus,
@@ -234,7 +234,7 @@ export const ProformaFormPanel: React.FC<ProformaFormPanelProps> = ({
 
       await onSubmit(payload);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al emitir el presupuesto.');
+      setError(getSafeErrorMessage(err, 'Error al emitir el presupuesto.'));
       setIsSubmitting(false);
     }
   };
@@ -667,3 +667,5 @@ export const ProformaFormPanel: React.FC<ProformaFormPanelProps> = ({
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

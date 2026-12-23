@@ -15,6 +15,7 @@ import {
 import type { Doctor } from '../types/doctor';
 import type { Sucursal } from '../../sucursales/types/sucursal';
 import { getSucursalesApi } from '../../sucursales/services/sucursalService';
+import { UserAvatar } from '../../../components/common/UserAvatar';
 
 interface DoctorTableProps {
   doctors: Doctor[];
@@ -70,12 +71,6 @@ export const DoctorTable: React.FC<DoctorTableProps> = ({
     const start = (safeCurrentPage - 1) * pageSize;
     return filteredDoctors.slice(start, start + pageSize);
   }, [filteredDoctors, safeCurrentPage, pageSize]);
-
-  const getInitials = (name: string, lastName: string) => {
-    const n = name ? name.charAt(0).toUpperCase() : 'D';
-    const l = lastName ? lastName.charAt(0).toUpperCase() : 'R';
-    return `${n}${l}`;
-  };
 
   const startRecord = (safeCurrentPage - 1) * pageSize + 1;
   const endRecord = Math.min(safeCurrentPage * pageSize, filteredDoctors.length);
@@ -155,7 +150,6 @@ export const DoctorTable: React.FC<DoctorTableProps> = ({
               </tr>
             ) : (
               paginatedDoctors.map((doctor) => {
-                const initials = getInitials(doctor.nombre, doctor.apellido);
                 const specs = doctor.especialidades && doctor.especialidades.length > 0
                   ? doctor.especialidades
                   : ['General'];
@@ -168,9 +162,11 @@ export const DoctorTable: React.FC<DoctorTableProps> = ({
                     {/* DOCTOR / USUARIO */}
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-sm bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
-                          {initials}
-                        </div>
+                        <UserAvatar
+                          src={doctor.usuario?.foto_perfil}
+                          name={`${doctor.nombre} ${doctor.apellido}`}
+                          size="md"
+                        />
                         <div>
                           <div className="font-bold text-primary-dark dark:text-white text-small">
                             Dr. {doctor.nombre} {doctor.apellido}
@@ -265,7 +261,6 @@ export const DoctorTable: React.FC<DoctorTableProps> = ({
           </div>
         ) : (
           paginatedDoctors.map((doctor) => {
-            const initials = getInitials(doctor.nombre, doctor.apellido);
             const specs = doctor.especialidades && doctor.especialidades.length > 0
               ? doctor.especialidades
               : ['General'];
@@ -276,9 +271,11 @@ export const DoctorTable: React.FC<DoctorTableProps> = ({
                 className="p-4 rounded-sm border bg-white dark:bg-dark-surface border-slate-200 dark:border-slate-800 space-y-3"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-sm bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-sm flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
-                    {initials}
-                  </div>
+                  <UserAvatar
+                    src={doctor.usuario?.foto_perfil}
+                    name={`${doctor.nombre} ${doctor.apellido}`}
+                    size="md"
+                  />
                   <div>
                     <h4 className="font-bold text-primary-dark dark:text-white text-sm">
                       Dr. {doctor.nombre} {doctor.apellido}

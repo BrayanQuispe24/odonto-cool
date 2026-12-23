@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Sparkles,
   Stethoscope,
@@ -12,6 +12,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Camera,
+  Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -20,6 +22,7 @@ import {
   toggleServicioLandingApi,
   toggleDoctorLandingApi,
 } from '../services/landingDestacadosService';
+import { uploadDoctorFotoApi, deleteDoctorFotoApi } from '../../doctors/services/doctorService';
 import type { ServicioDestacado, DoctorDestacado } from '../types/landingDestacados';
 import { UserAvatar } from '../../../components/common/UserAvatar';
 
@@ -42,6 +45,8 @@ export const LandingDestacadosPage: React.FC = () => {
   const [editingDoctor, setEditingDoctor] = useState<DoctorDestacado | null>(null);
   const [bioInput, setBioInput] = useState('');
   const [savingBio, setSavingBio] = useState(false);
+  const [uploadingFoto, setUploadingFoto] = useState(false);
+  const doctorFotoInputRef = useRef<HTMLInputElement>(null);
 
   // Pagination states
   const [pageServicios, setPageServicios] = useState(1);
@@ -127,6 +132,66 @@ export const LandingDestacadosPage: React.FC = () => {
       toast.error('Error al guardar la biografía');
     } finally {
       setSavingBio(false);
+    }
+  };
+
+  const handleUploadDoctorFoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !editingDoctor) return;
+
+    const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+    if (!validTypes.includes(file.type)) {
+      toast.error('Solo se permiten imágenes JPG, PNG o WEBP.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('La imagen no debe superar los 2MB.');
+      return;
+    }
+
+    setUploadingFoto(true);
+    try {
+      const updated = await uploadDoctorFotoApi(editingDoctor.id, file);
+      const nuevaFoto = updated.usuario?.foto_perfil || null;
+      setEditingDoctor((prev) =>
+        prev ? { ...prev, usuario: prev.usuario ? { ...prev.usuario, foto_perfil: nuevaFoto } : prev.usuario } : null
+      );
+      setDoctores((prev) =>
+        prev.map((d) =>
+          d.id === editingDoctor.id
+            ? { ...d, usuario: d.usuario ? { ...d.usuario, foto_perfil: nuevaFoto } : d.usuario }
+            : d
+        )
+      );
+      toast.success('Foto del especialista actualizada para la Landing');
+    } catch (err: any) {
+      toast.error(getSafeErrorMessage(err, 'No se pudo subir la foto'));
+    } finally {
+      setUploadingFoto(false);
+      if (doctorFotoInputRef.current) doctorFotoInputRef.current.value = '';
+    }
+  };
+
+  const handleDeleteDoctorFoto = async () => {
+    if (!editingDoctor) return;
+    setUploadingFoto(true);
+    try {
+      await deleteDoctorFotoApi(editingDoctor.id);
+      setEditingDoctor((prev) =>
+        prev ? { ...prev, usuario: prev.usuario ? { ...prev.usuario, foto_perfil: null } : prev.usuario } : null
+      );
+      setDoctores((prev) =>
+        prev.map((d) =>
+          d.id === editingDoctor.id
+            ? { ...d, usuario: d.usuario ? { ...d.usuario, foto_perfil: null } : d.usuario }
+            : d
+        )
+      );
+      toast.info('Foto del especialista eliminada');
+    } catch {
+      toast.error('No se pudo eliminar la foto');
+    } finally {
+      setUploadingFoto(false);
     }
   };
 
@@ -689,6 +754,49 @@ export const LandingDestacadosPage: React.FC = () => {
             </div>
 
             <form onSubmit={handleSaveBio} className="space-y-4">
+              {/* Fotografía para la Landing */}
+              <div className="flex items-center gap-4 p-3 rounded-sm border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-dark-bg">
+                <UserAvatar
+                  src={editingDoctor.usuario?.foto_perfil}
+                  name={`${editingDoctor.nombre} ${editingDoctor.apellido}`}
+                  size="lg"
+                />
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="text-tiny font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Foto en Landing Page
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={doctorFotoInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/jpg,image/webp"
+                      onChange={handleUploadDoctorFoto}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingFoto}
+                      onClick={() => doctorFotoInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-[#0077D4] hover:bg-[#0840A8] text-white text-tiny font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      <Camera size={12} />
+                      <span>{uploadingFoto ? 'Subiendo...' : editingDoctor.usuario?.foto_perfil ? 'Cambiar Foto' : 'Subir Foto'}</span>
+                    </button>
+                    {editingDoctor.usuario?.foto_perfil && (
+                      <button
+                        type="button"
+                        disabled={uploadingFoto}
+                        onClick={handleDeleteDoctorFoto}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-tiny font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        <Trash2 size={12} />
+                        <span>Quitar</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-tiny font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                   Resumen Profesional / Trayectoria
@@ -728,3 +836,5 @@ export const LandingDestacadosPage: React.FC = () => {
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

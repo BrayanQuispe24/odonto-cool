@@ -8,9 +8,11 @@ use Illuminate\Support\Facades\Hash;
 
 class LoginAction
 {
-    public function __construct() {}
+    public function __construct(
+        private readonly IssueRefreshTokenAction $issueRefreshToken,
+    ) {}
 
-    public function execute(LoginDTO $dto): array
+    public function execute(LoginDTO $dto, string $clientType = 'web', ?string $deviceName = null): array
     {
         //verificamos la existencia del usuario
         $usuario = User::where('email', '=', $dto->email)->first();
@@ -44,12 +46,17 @@ class LoginAction
             }
         }
 
-        //creamos el token
+        //creamos el access token (corta duración) y refresh token (rotativo)
         $token = $usuario->createToken('auth_token')->plainTextToken;
+        $refresh = $this->issueRefreshToken->execute($usuario, $clientType, $deviceName);
+
         return [
             'token' => $token,
             'usuario' => $usuario,
-            'token_type' => 'Bearer'
+            'token_type' => 'Bearer',
+            'refresh_token' => $refresh['plain_token'],
+            'ttl_minutes' => $refresh['ttl_minutes'],
+            'client_type' => $clientType,
         ];
     }
 }

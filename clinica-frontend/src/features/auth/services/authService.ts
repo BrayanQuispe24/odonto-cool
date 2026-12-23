@@ -13,8 +13,19 @@ export interface LoginApiResponse {
   token_type: string;
 }
 
+export interface RefreshApiResponse {
+  token: string;
+  token_type: string;
+  usuario: User;
+}
+
 export const loginApi = async (credentials: LoginCredentials): Promise<LoginApiResponse> => {
   const response = await api.post<LoginApiResponse>('/login', credentials);
+  return response.data;
+};
+
+export const refreshTokenApi = async (): Promise<RefreshApiResponse> => {
+  const response = await api.post<RefreshApiResponse>('/refresh');
   return response.data;
 };
 

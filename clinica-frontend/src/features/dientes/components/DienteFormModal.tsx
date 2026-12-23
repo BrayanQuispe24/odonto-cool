@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { X, Activity, FileText, CheckCircle2, AlertTriangle, Layers, Hash } from 'lucide-react';
 import type { Diente, DienteFormData } from '../types/diente';
 import { CUADRANTES_DENTALES } from '../types/diente';
@@ -84,7 +84,7 @@ export const DienteFormModal: React.FC<DienteFormModalProps> = ({
       });
       onClose();
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al guardar la pieza dental.');
+      setError(getSafeErrorMessage(err, 'Error al guardar la pieza dental.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -253,3 +253,5 @@ export const DienteFormModal: React.FC<DienteFormModalProps> = ({
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

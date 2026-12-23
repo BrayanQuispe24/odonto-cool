@@ -28,3 +28,19 @@ export const updateDoctorApi = async (id: number, data: DoctorFormData): Promise
 export const deleteDoctorApi = async (id: number): Promise<void> => {
   await api.delete(`/doctores/${id}`);
 };
+
+export const uploadDoctorFotoApi = async (id: number, file: File): Promise<Doctor> => {
+  const formData = new FormData();
+  formData.append('foto', file);
+  const response = await api.post<DoctorSingleResponse>(`/doctores/${id}/foto`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+  return response.data.doctor;
+};
+
+export const deleteDoctorFotoApi = async (id: number): Promise<Doctor> => {
+  const response = await api.delete<DoctorSingleResponse>(`/doctores/${id}/foto`);
+  return response.data.doctor;
+};

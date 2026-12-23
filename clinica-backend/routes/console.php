@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\RefreshToken;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -9,3 +10,12 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+Schedule::call(function () {
+    RefreshToken::where('expires_at', '<', now()->subDay())
+        ->orWhere(function ($query) {
+            $query->whereNotNull('revoked_at')
+                ->where('revoked_at', '<', now()->subDay());
+        })
+        ->delete();
+})->daily()->name('prune-refresh-tokens');

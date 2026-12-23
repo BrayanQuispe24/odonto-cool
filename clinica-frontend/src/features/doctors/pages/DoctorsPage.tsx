@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Stethoscope, UserPlus, AlertCircle, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { DoctorTable } from '../components/DoctorTable';
@@ -9,6 +9,7 @@ import {
   createDoctorApi,
   updateDoctorApi,
   deleteDoctorApi,
+  uploadDoctorFotoApi,
 } from '../services/doctorService';
 import { useUserRole } from '../../../hooks/useUserRole';
 
@@ -34,7 +35,7 @@ export const DoctorsPage: React.FC = () => {
       const data = await getDoctoresApi();
       setDoctors(data);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al cargar el listado de doctores.');
+      setError(getSafeErrorMessage(err, 'Error al cargar el listado de doctores.'));
     } finally {
       setLoading(false);
     }
@@ -67,12 +68,19 @@ export const DoctorsPage: React.FC = () => {
     setIsDeleteModalOpen(true);
   };
 
-  const handleSubmitDoctor = async (formData: DoctorFormData) => {
+  const handleSubmitDoctor = async (formData: DoctorFormData, fotoFile?: File | null) => {
     if (selectedDoctor) {
       await updateDoctorApi(selectedDoctor.id, formData);
       toast.success(`Doctor Dr. ${formData.nombre} ${formData.apellido} actualizado`);
     } else {
-      await createDoctorApi(formData);
+      const created = await createDoctorApi(formData);
+      if (fotoFile) {
+        try {
+          await uploadDoctorFotoApi(created.id, fotoFile);
+        } catch {
+          toast.warning('Doctor registrado, pero no se pudo subir la foto.');
+        }
+      }
       toast.success(`Doctor Dr. ${formData.nombre} ${formData.apellido} registrado exitosamente`);
     }
     setMainTab('list');
@@ -88,7 +96,7 @@ export const DoctorsPage: React.FC = () => {
       setDoctorToDelete(null);
       await fetchDoctors();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Error al eliminar el doctor');
+      toast.error(getSafeErrorMessage(err, 'Error al eliminar el doctor'));
     }
   };
 
@@ -156,6 +164,10 @@ export const DoctorsPage: React.FC = () => {
           <DoctorFormPanel
             onSubmit={handleSubmitDoctor}
             onCancel={() => setMainTab('list')}
+            onDoctorUpdated={(updated) => {
+              setSelectedDoctor(updated);
+              setDoctors((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+            }}
             doctor={selectedDoctor}
             isReadOnly={isReadOnly}
           />
@@ -209,3 +221,5 @@ export const DoctorsPage: React.FC = () => {
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

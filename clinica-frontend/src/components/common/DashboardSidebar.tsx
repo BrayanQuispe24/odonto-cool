@@ -38,8 +38,6 @@ export interface NavGroup {
     name: string;
     path: string;
     icon: React.ElementType;
-    badge?: string;
-    badgeColor?: string;
     roles?: string[]; // Si se define, solo los roles en el array lo pueden ver
   }[];
 }
@@ -49,14 +47,14 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'Principal',
     items: [
       { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-      { name: 'Agenda & Citas', path: '/dashboard/appointments', icon: CalendarDays, badge: '14' },
-      { name: 'Pacientes', path: '/dashboard/patients', icon: Users, badge: 'Nuevo' },
+      { name: 'Agenda & Citas', path: '/dashboard/appointments', icon: CalendarDays },
+      { name: 'Pacientes', path: '/dashboard/patients', icon: Users },
     ],
   },
   {
     title: 'Clínica & 3D',
     items: [
-      { name: 'Odontograma 3D', path: '/dashboard/odontogram', icon: Activity, badge: '3D', roles: ['Doctor'] },
+      { name: 'Odontograma 3D', path: '/dashboard/odontogram', icon: Activity, roles: ['Doctor'] },
       { name: 'Servicios & Precios', path: '/dashboard/servicios', icon: Stethoscope },
       { name: 'Piezas Dentales', path: '/dashboard/piezas-dentales', icon: Activity, roles: ['Administrador'] },
       { name: 'Doctores', path: '/dashboard/doctors', icon: UserCheck, roles: ['Administrador'] },
@@ -65,10 +63,10 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Administración',
     items: [
-      { name: 'Sucursales', path: '/dashboard/branches', icon: Building2, badge: 'Tenant' },
-      { name: 'Proformas & Cotizaciones', path: '/dashboard/proformas', icon: Calculator, badge: 'Nuevo' },
+      { name: 'Sucursales', path: '/dashboard/branches', icon: Building2 },
+      { name: 'Proformas & Cotizaciones', path: '/dashboard/proformas', icon: Calculator },
       { name: 'Facturación', path: '/dashboard/billing', icon: CreditCard },
-      { name: 'Reportes & Analítica', path: '/dashboard/reportes', icon: BarChart3, badge: 'PDF/Excel', roles: ['Administrador'] },
+      { name: 'Reportes & Analítica', path: '/dashboard/reportes', icon: BarChart3, roles: ['Administrador'] },
     ],
   },
   {
@@ -84,7 +82,6 @@ const NAV_GROUPS: NavGroup[] = [
         name: 'Artículos & Blog',
         path: '/dashboard/landing/articulos',
         icon: Newspaper,
-        badge: 'CMS',
         roles: ['Administrador'],
       },
       {
@@ -147,29 +144,29 @@ export const DashboardSidebar: React.FC = () => {
           flex flex-col bg-[#0840A8] text-blue-50 overflow-hidden
           transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
           border-r border-[#062F7D] shadow-2xl lg:shadow-none
-          ${isCollapsed ? 'lg:w-[88px]' : 'lg:w-72'}
-          ${isMobileOpen ? 'translate-x-0 w-72' : '-translate-x-full lg:translate-x-0'}
+          ${isCollapsed ? 'lg:w-[72px]' : 'lg:w-56'}
+          ${isMobileOpen ? 'translate-x-0 w-60' : '-translate-x-full lg:translate-x-0'}
         `}
       >
         {/* SIDEBAR HEADER */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-[#062F7D] shrink-0">
-          <div className="flex items-center gap-3 overflow-hidden pl-1">
+        <div className="h-16 px-2.5 flex items-center justify-between gap-2 border-b border-[#062F7D] shrink-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <div className="p-1 rounded bg-[#062F7D] border border-[#05286B] shrink-0">
               <img 
                 src="/assets/images/image.png" 
                 alt="ODONTO COOL Logo" 
-                className="h-7 w-auto object-contain rounded-sm"
+                className="h-6 w-auto object-contain rounded-sm"
               />
             </div>
             {(!isCollapsed || isMobileOpen) && (
-              <div className="flex flex-col transition-all duration-200">
-                <span className="text-small font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-                  ODONTO COOL
-                  <span className="text-tiny px-1.5 py-0.5 rounded-sm bg-[#062F7D] text-[#00C2E0] font-bold">
+              <div className="flex flex-col min-w-0 transition-all duration-200">
+                <span className="text-xs font-bold uppercase tracking-wide text-white flex items-center gap-1 whitespace-nowrap">
+                  <span>ODONTO COOL</span>
+                  <span className="text-[10px] px-1 py-0.5 rounded-sm bg-[#062F7D] text-[#00C2E0] font-bold leading-none">
                     PRO
                   </span>
                 </span>
-                <span className="text-tiny text-blue-200/70 font-medium mt-0.5">
+                <span className="text-[11px] text-blue-200/70 font-medium truncate">
                   Clínica Odontológica
                 </span>
               </div>
@@ -180,17 +177,17 @@ export const DashboardSidebar: React.FC = () => {
           <button
             onClick={toggleCollapse}
             title={isCollapsed ? 'Expandir menú' : 'Contraer menú'}
-            className="hidden lg:flex w-7 h-7 rounded-sm bg-[#062F7D] hover:bg-[#05286B] text-blue-200 hover:text-white items-center justify-center transition-colors cursor-pointer border border-[#05286B]"
+            className="hidden lg:flex shrink-0 w-6 h-6 rounded-sm bg-[#062F7D] hover:bg-[#05286B] text-blue-200 hover:text-white items-center justify-center transition-colors cursor-pointer border border-[#05286B]"
           >
-            {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+            {isCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
           </button>
 
           {/* CLOSE BUTTON (MOBILE) */}
           <button
             onClick={() => setMobileOpen(false)}
-            className="flex lg:hidden w-8 h-8 rounded-sm bg-[#062F7D] text-blue-200 hover:text-white items-center justify-center border border-[#05286B]"
+            className="flex lg:hidden shrink-0 w-7 h-7 rounded-sm bg-[#062F7D] text-blue-200 hover:text-white items-center justify-center border border-[#05286B]"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
@@ -241,19 +238,12 @@ export const DashboardSidebar: React.FC = () => {
                           }`}
                         />
 
-                        {/* TEXT & BADGE (EXPANDED OR MOBILE) */}
+                        {/* TEXT (EXPANDED OR MOBILE) */}
                         {(!isCollapsed || isMobileOpen) && (
-                          <div className="flex items-center justify-between flex-1 overflow-hidden">
+                          <div className="flex items-center flex-1 overflow-hidden">
                             <span className="truncate">
                               {item.name === 'Usuarios & Perfil' && user?.rol?.nombre !== 'Administrador' ? 'Mi Perfil' : item.name}
                             </span>
-                            {item.badge && (
-                              <span
-                                className={`text-tiny px-1.5 py-0.5 rounded-sm font-bold bg-[#062F7D] border border-[#05286B] text-blue-200`}
-                              >
-                                {item.badge}
-                              </span>
-                            )}
                           </div>
                         )}
 
@@ -263,11 +253,6 @@ export const DashboardSidebar: React.FC = () => {
                             <span>
                               {item.name === 'Usuarios & Perfil' && user?.rol?.nombre !== 'Administrador' ? 'Mi Perfil' : item.name}
                             </span>
-                            {item.badge && (
-                              <span className={`text-tiny px-1.5 py-0.5 rounded-sm bg-[#041F54] border border-[#031842] text-blue-200`}>
-                                {item.badge}
-                              </span>
-                            )}
                             <div className="absolute top-1/2 -left-1 -translate-y-1/2 w-2 h-2 bg-[#05286B] border-l border-b border-[#041F54] rotate-45" />
                           </div>
                         )}

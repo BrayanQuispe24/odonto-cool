@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   Building2,
   Plus,
@@ -54,7 +54,7 @@ export const SucursalesPage: React.FC = () => {
       const list = await getSucursalesApi();
       setSucursales(list);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al cargar las sucursales.');
+      setError(getSafeErrorMessage(err, 'Error al cargar las sucursales.'));
     } finally {
       setLoading(false);
     }
@@ -87,7 +87,7 @@ export const SucursalesPage: React.FC = () => {
       setSucursalToDelete(null);
       await fetchSucursales();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Error al eliminar la sucursal.');
+      toast.error(getSafeErrorMessage(err, 'Error al eliminar la sucursal.'));
     }
   };
 
@@ -404,3 +404,5 @@ export const SucursalesPage: React.FC = () => {
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

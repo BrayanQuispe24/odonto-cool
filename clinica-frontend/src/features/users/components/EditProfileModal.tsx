@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Mail, Lock, Phone, Stethoscope, Plus, Trash2, Save, User as UserIcon, AlertCircle, Camera, RefreshCw } from 'lucide-react';
+import { getSafeErrorMessage } from '../../../utils/errorHandler';
 import type { User } from '../../auth/store/authStore';
 import type { UpdateProfilePayload } from '../services/userService';
 import { UserAvatar } from '../../../components/common/UserAvatar';
@@ -114,9 +115,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       setFormError(null);
       try {
         await onUploadAvatar(file);
-      } catch (err: any) {
-        const msg = err.response?.data?.message || 'Error al actualizar la foto de perfil.';
-        setFormError(msg);
+      } catch (err: unknown) {
+        setFormError(getSafeErrorMessage(err, 'Error al actualizar la foto de perfil.'));
       } finally {
         setIsAvatarLoading(false);
         if (fileInputRef.current) {
@@ -132,9 +132,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     setFormError(null);
     try {
       await onDeleteAvatar();
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Error al eliminar la foto de perfil.';
-      setFormError(msg);
+    } catch (err: unknown) {
+      setFormError(getSafeErrorMessage(err, 'Error al eliminar la foto de perfil.'));
     } finally {
       setIsAvatarLoading(false);
     }
@@ -182,9 +181,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     try {
       await onSave(payload);
       onClose();
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Error al guardar los cambios.';
-      setFormError(msg);
+    } catch (err: unknown) {
+      setFormError(getSafeErrorMessage(err, 'Error al guardar los cambios.'));
     }
   };
 

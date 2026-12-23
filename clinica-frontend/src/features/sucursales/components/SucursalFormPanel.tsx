@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { X, Building2, MapPin, Phone, Clock, Hash, CheckCircle2, Save } from 'lucide-react';
 import type { Sucursal, SucursalFormData } from '../types/sucursal';
 
@@ -60,7 +60,7 @@ export const SucursalFormPanel: React.FC<SucursalFormPanelProps> = ({
     try {
       await onSubmit(formData);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al guardar los datos de la sucursal.');
+      setError(getSafeErrorMessage(err, 'Error al guardar los datos de la sucursal.'));
       setLoading(false);
     }
   };
@@ -209,3 +209,5 @@ export const SucursalFormPanel: React.FC<SucursalFormPanelProps> = ({
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

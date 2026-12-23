@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+﻿import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   X,
   Search,
@@ -351,7 +351,7 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
       if (onCancel) onCancel();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al generar la boleta de servicios prestados.');
+      setError(getSafeErrorMessage(err, 'Error al generar la boleta de servicios prestados.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -1024,3 +1024,5 @@ export const BoletaCreateModal: React.FC<BoletaCreateModalProps> = ({
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

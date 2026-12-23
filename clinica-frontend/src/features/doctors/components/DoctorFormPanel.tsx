@@ -1,15 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { X, Plus, Trash2, Stethoscope, Save } from 'lucide-react';
+﻿import React, { useState, useEffect, useRef } from 'react';
+import { X, Plus, Trash2, Stethoscope, Save, Camera } from 'lucide-react';
+import { toast } from 'sonner';
 import type { Doctor, DoctorFormData } from '../types/doctor';
 import type { User } from '../../auth/store/authStore';
 import type { Sucursal } from '../../sucursales/types/sucursal';
 import { getUsersApi } from '../../users/services/userService';
 import { getSucursalesApi } from '../../sucursales/services/sucursalService';
-import { getDoctoresApi } from '../services/doctorService';
+import { getDoctoresApi, uploadDoctorFotoApi, deleteDoctorFotoApi } from '../services/doctorService';
+import { UserAvatar } from '../../../components/common/UserAvatar';
+import { useAuthStore } from '../../auth/store/authStore';
 
 interface DoctorFormPanelProps {
-  onSubmit: (data: DoctorFormData) => Promise<void>;
+  onSubmit: (data: DoctorFormData, fotoFile?: File | null) => Promise<void>;
   onCancel: () => void;
+  onDoctorUpdated?: (doctor: Doctor) => void;
   doctor?: Doctor | null;
   isReadOnly?: boolean;
 }
@@ -17,9 +21,12 @@ interface DoctorFormPanelProps {
 export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
   onSubmit,
   onCancel,
+  onDoctorUpdated,
   doctor,
   isReadOnly = false,
 }) => {
+  const currentUser = useAuthStore((state) => state.user);
+  const updateCurrentUserState = useAuthStore((state) => state.updateUser);
   const [users, setUsers] = useState<User[]>([]);
   const [linkedDoctorUserIds, setLinkedDoctorUserIds] = useState<Set<number>>(new Set());
   const [sucursales, setSucursales] = useState<Sucursal[]>([]);
@@ -32,6 +39,11 @@ export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
   const [nuevaEspecialidad, setNuevaEspecialidad] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fotoUrl, setFotoUrl] = useState<string | null>(null);
+  const [pendingFotoFile, setPendingFotoFile] = useState<File | null>(null);
+  const [pendingPreviewUrl, setPendingPreviewUrl] = useState<string | null>(null);
+  const [isFotoLoading, setIsFotoLoading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     Promise.all([getUsersApi(), getSucursalesApi(), getDoctoresApi()])
@@ -55,6 +67,9 @@ export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
           ? doctor.especialidades
           : ['Ortodoncia']
       );
+      setFotoUrl(doctor.usuario?.foto_perfil || null);
+      setPendingFotoFile(null);
+      setPendingPreviewUrl(null);
     } else {
       setUsuarioId('');
       setSucursalId('');
@@ -62,9 +77,81 @@ export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
       setApellido('');
       setTelefonos(['']);
       setEspecialidades(['Ortodoncia']);
+      setFotoUrl(null);
+      setPendingFotoFile(null);
+      setPendingPreviewUrl(null);
     }
     setError(null);
   }, [doctor]);
+
+  useEffect(() => {
+    return () => {
+      if (pendingPreviewUrl) {
+        URL.revokeObjectURL(pendingPreviewUrl);
+      }
+    };
+  }, [pendingPreviewUrl]);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+    if (!validTypes.includes(file.type)) {
+      toast.error('Solo se permiten imágenes JPG, PNG o WEBP.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('La imagen no debe superar los 2MB.');
+      return;
+    }
+
+    if (doctor) {
+      setIsFotoLoading(true);
+      try {
+        const updated = await uploadDoctorFotoApi(doctor.id, file);
+        setFotoUrl(updated.usuario?.foto_perfil || null);
+        if (updated.usuario && currentUser && Number(updated.usuario_id) === Number(currentUser.id)) {
+          updateCurrentUserState(updated.usuario);
+        }
+        onDoctorUpdated?.(updated);
+        toast.success('Foto del doctor actualizada');
+      } catch (err: any) {
+        toast.error(getSafeErrorMessage(err, 'Error al subir la foto del doctor'));
+      } finally {
+        setIsFotoLoading(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
+    } else {
+      if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+      setPendingFotoFile(file);
+      setPendingPreviewUrl(URL.createObjectURL(file));
+    }
+  };
+
+  const handleDeleteFoto = async () => {
+    if (doctor) {
+      setIsFotoLoading(true);
+      try {
+        const updated = await deleteDoctorFotoApi(doctor.id);
+        setFotoUrl(null);
+        if (updated.usuario && currentUser && Number(updated.usuario_id) === Number(currentUser.id)) {
+          updateCurrentUserState(updated.usuario);
+        }
+        onDoctorUpdated?.(updated);
+        toast.info('Foto del doctor eliminada');
+      } catch (err: any) {
+        toast.error(getSafeErrorMessage(err, 'Error al eliminar la foto'));
+      } finally {
+        setIsFotoLoading(false);
+      }
+    } else {
+      if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+      setPendingFotoFile(null);
+      setPendingPreviewUrl(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   const handleAddTelefono = () => {
     setTelefonos((prev) => [...prev, '']);
@@ -117,16 +204,19 @@ export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
     setError(null);
 
     try {
-      await onSubmit({
-        usuario_id: Number(usuarioId),
-        sucursal_id: Number(sucursalId),
-        nombre: nombre.trim(),
-        apellido: apellido.trim(),
-        telefonos: telefonos.filter((t) => t.trim() !== ''),
-        especialidades: especialidades,
-      });
+      await onSubmit(
+        {
+          usuario_id: Number(usuarioId),
+          sucursal_id: Number(sucursalId),
+          nombre: nombre.trim(),
+          apellido: apellido.trim(),
+          telefonos: telefonos.filter((t) => t.trim() !== ''),
+          especialidades: especialidades,
+        },
+        pendingFotoFile
+      );
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al guardar el doctor');
+      setError(getSafeErrorMessage(err, 'Error al guardar el doctor'));
       setIsSubmitting(false);
     }
   };
@@ -167,6 +257,54 @@ export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
             {error}
           </div>
         )}
+
+        {/* Foto del Doctor (para perfil y landing page) */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-sm border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-dark-bg/50">
+          <UserAvatar
+            src={pendingPreviewUrl || fotoUrl}
+            name={`${nombre} ${apellido}`.trim() || 'Doctor'}
+            size="xl"
+          />
+          <div className="flex-1 min-w-0 space-y-1.5">
+            <div className="text-small font-bold text-primary-dark dark:text-white">
+              Fotografía del Especialista
+            </div>
+            <p className="text-tiny text-slate-500 dark:text-slate-400">
+              Se mostrará en el perfil del doctor y en la sección de especialistas de la Landing Page (JPG, PNG o WEBP, máx. 2MB).
+            </p>
+            {!isReadOnly && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/jpg,image/webp"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={isFotoLoading}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-[#0077D4] hover:bg-[#0840A8] text-white text-tiny font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <Camera size={13} />
+                  <span>{isFotoLoading ? 'Subiendo...' : (pendingPreviewUrl || fotoUrl) ? 'Cambiar Foto' : 'Subir Foto'}</span>
+                </button>
+                {(pendingPreviewUrl || fotoUrl) && (
+                  <button
+                    type="button"
+                    disabled={isFotoLoading}
+                    onClick={handleDeleteFoto}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-tiny font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 size={12} />
+                    <span>Eliminar</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Col 1 */}
@@ -356,3 +494,5 @@ export const DoctorFormPanel: React.FC<DoctorFormPanelProps> = ({
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

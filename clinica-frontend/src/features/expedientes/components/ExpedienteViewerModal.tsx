@@ -1,6 +1,7 @@
-import React from 'react';
-import { X, ExternalLink } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, ExternalLink, Loader2 } from 'lucide-react';
 import type { Expediente } from '../types/expediente';
+import { expedienteService } from '../services/expedienteService';
 
 interface ExpedienteViewerModalProps {
   isOpen: boolean;
@@ -13,15 +14,47 @@ export const ExpedienteViewerModal: React.FC<ExpedienteViewerModalProps> = ({
   onClose,
   expediente,
 }) => {
-  if (!isOpen || !expediente) return null;
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [isLoadingFile, setIsLoadingFile] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Assuming backend returns relative path inside public storage (e.g. "expedientes/xyz.pdf")
-  // We need to construct the full URL
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-  // Strip '/api' from the end of the base URL to point to the public root
-  const baseUrl = API_URL.replace(/\/api\/?$/, '');
-  
-  const fileUrl = `${baseUrl}/storage/${expediente.archivo_path}`;
+  useEffect(() => {
+    if (!isOpen || !expediente) {
+      setBlobUrl(null);
+      setLoadError(null);
+      return;
+    }
+
+    let active = true;
+    let objectUrl: string | null = null;
+
+    setIsLoadingFile(true);
+    setLoadError(null);
+
+    expedienteService
+      .getFileBlob(expediente.id)
+      .then((blob) => {
+        if (!active) return;
+        objectUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+        setBlobUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!active) return;
+        setLoadError('No se pudo cargar el documento PDF.');
+      })
+      .finally(() => {
+        if (active) setIsLoadingFile(false);
+      });
+
+    return () => {
+      active = false;
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [isOpen, expediente]);
+
+  if (!isOpen || !expediente) return null;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 bg-dark-bg/80 backdrop-blur-md animate-in fade-in duration-300">
@@ -38,15 +71,17 @@ export const ExpedienteViewerModal: React.FC<ExpedienteViewerModalProps> = ({
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <a
-              href={fileUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-light-accent dark:bg-[#0077D4]/30 text-primary dark:text-secondary hover:bg-[#0077D4] hover:text-white dark:hover:bg-[#0077D4]/50 transition-colors text-xs font-bold"
-            >
-              <ExternalLink size={14} />
-              <span>Abrir en otra pestaña</span>
-            </a>
+            {blobUrl && (
+              <a
+                href={blobUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-light-accent dark:bg-[#0077D4]/30 text-primary dark:text-secondary hover:bg-[#0077D4] hover:text-white dark:hover:bg-[#0077D4]/50 transition-colors text-xs font-bold"
+              >
+                <ExternalLink size={14} />
+                <span>Abrir en otra pestaña</span>
+              </a>
+            )}
             <button
               onClick={onClose}
               className="p-1.5 rounded-xl text-primary hover:bg-light-accent dark:text-blue-200 dark:hover:bg-[#0840A8]/30 transition-colors"
@@ -57,13 +92,23 @@ export const ExpedienteViewerModal: React.FC<ExpedienteViewerModalProps> = ({
         </div>
 
         {/* PDF Viewer Body */}
-        <div className="flex-1 w-full h-full bg-light-accent dark:bg-[#001836] p-2 sm:p-4">
-          {/* We use an iframe to render the PDF natively in the browser */}
-          <iframe
-            src={fileUrl}
-            title={expediente.titulo}
-            className="w-full h-full rounded-xl border border-primary-dark/20 dark:border-secondary/20 shadow-inner bg-white dark:bg-dark-surface"
-          />
+        <div className="flex-1 w-full h-full bg-light-accent dark:bg-[#001836] p-2 sm:p-4 flex items-center justify-center">
+          {isLoadingFile && (
+            <div className="flex items-center gap-2 text-primary dark:text-secondary font-semibold">
+              <Loader2 size={20} className="animate-spin" />
+              <span>Cargando documento...</span>
+            </div>
+          )}
+          {!isLoadingFile && loadError && (
+            <p className="text-sm font-semibold text-red-600 dark:text-red-400">{loadError}</p>
+          )}
+          {!isLoadingFile && !loadError && blobUrl && (
+            <iframe
+              src={blobUrl}
+              title={expediente.titulo}
+              className="w-full h-full rounded-xl border border-primary-dark/20 dark:border-secondary/20 shadow-inner bg-white dark:bg-dark-surface"
+            />
+          )}
         </div>
         
         {/* Footer info (optional) */}

@@ -148,16 +148,19 @@ export const UsersPage: React.FC = () => {
       ) : (
         /* NON-ADMIN VIEW: PROFILE CARD ONLY */
         <div className="max-w-xl mx-auto bg-white dark:bg-dark-surface rounded-sm border border-slate-200 dark:border-slate-800 p-8 shadow-sm space-y-6 text-slate-800 dark:text-slate-200">
-          <div className="flex items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
+            <div className="flex items-center gap-4 min-w-0 flex-1">
               <UserAvatar
                 src={profile?.foto_perfil}
                 name={profile?.doctor ? `${profile.doctor.nombre} ${profile.doctor.apellido}` : profile?.email}
                 email={profile?.email}
                 size="xl"
               />
-              <div>
-                <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">
+              <div className="min-w-0 flex-1">
+                <h2
+                  title={profile?.email || 'Usuario'}
+                  className="text-lg font-bold text-slate-800 dark:text-slate-200 truncate"
+                >
                   {profile?.email || 'Usuario'}
                 </h2>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 mt-1">
@@ -170,7 +173,7 @@ export const UsersPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsEditProfileOpen(true)}
-              className="py-1.5 px-3.5 rounded-sm bg-[#0077D4] hover:bg-[#0840A8] text-white text-small font-bold transition-colors flex items-center gap-2 cursor-pointer shadow-sm"
+              className="shrink-0 whitespace-nowrap self-start sm:self-center py-1.5 px-3.5 rounded-sm bg-[#0077D4] hover:bg-[#0840A8] text-white text-small font-bold transition-colors flex items-center gap-2 cursor-pointer shadow-sm"
             >
               <Edit3 size={14} />
               <span>Editar Perfil</span>

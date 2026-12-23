@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { X, UserPlus, Building2 } from 'lucide-react';
 import type { PacienteFormData } from '../types/patient';
 import type { Sucursal } from '../../sucursales/types/sucursal';
@@ -81,7 +81,7 @@ export const PatientCreateModal: React.FC<PatientCreateModalProps> = ({
       });
       onClose();
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al registrar el paciente.');
+      setError(getSafeErrorMessage(err, 'Error al registrar el paciente.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -266,3 +266,5 @@ export const PatientCreateModal: React.FC<PatientCreateModalProps> = ({
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

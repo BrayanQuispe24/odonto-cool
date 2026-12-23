@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+﻿import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Calendar,
@@ -230,7 +230,7 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
         resetFormState();
       }
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al guardar la cita médica.');
+      setError(getSafeErrorMessage(err, 'Error al guardar la cita médica.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -952,3 +952,5 @@ export const CitaFormPanel: React.FC<CitaFormPanelProps> = ({
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

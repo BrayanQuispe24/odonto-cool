@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   X,
   CheckCircle2,
@@ -103,7 +103,7 @@ export const ProformaAprobarModal: React.FC<ProformaAprobarModalProps> = ({
         onFacturarDirecto(updated);
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Error al actualizar el estado de la proforma.');
+      toast.error(getSafeErrorMessage(err, 'Error al actualizar el estado de la proforma.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -366,3 +366,5 @@ export const ProformaAprobarModal: React.FC<ProformaAprobarModalProps> = ({
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

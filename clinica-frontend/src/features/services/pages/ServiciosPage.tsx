@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Plus, Sparkles, CheckCircle2, AlertTriangle, ShieldAlert } from 'lucide-react';
 import type { Servicio, ServicioFormData } from '../types/servicio';
 import {
@@ -76,7 +76,7 @@ export const ServiciosPage: React.FC = () => {
       setServicioToDelete(null);
       fetchServicios();
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al eliminar el servicio dental.');
+      setError(getSafeErrorMessage(err, 'Error al eliminar el servicio dental.'));
     }
   };
 
@@ -217,3 +217,5 @@ export const ServiciosPage: React.FC = () => {
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

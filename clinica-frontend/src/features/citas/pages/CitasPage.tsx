@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Calendar, Plus, AlertCircle, Trash2, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { CitaTable } from '../components/CitaTable';
@@ -49,7 +49,7 @@ export const CitasPage: React.FC = () => {
       const data = await getCitasApi();
       setCitas(data);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al cargar las citas médicas.');
+      setError(getSafeErrorMessage(err, 'Error al cargar las citas médicas.'));
     } finally {
       setLoading(false);
     }
@@ -107,7 +107,7 @@ export const CitasPage: React.FC = () => {
       setCitaToDelete(null);
       await fetchCitas();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Error al eliminar la cita médica');
+      toast.error(getSafeErrorMessage(err, 'Error al eliminar la cita médica'));
     }
   };
 
@@ -298,3 +298,5 @@ export const CitasPage: React.FC = () => {
 };
 
 
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

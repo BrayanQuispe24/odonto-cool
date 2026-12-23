@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { User, Phone, AlertCircle, CheckCircle, Building2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../../../components/ui/Button';
@@ -85,7 +85,7 @@ export const PatientFichaTab: React.FC<PatientFichaTabProps> = ({ patient, onSav
         description: 'Se guardaron los datos personales y la sucursal asignada.',
       });
     } catch (err: any) {
-      const errMsg = err?.response?.data?.message || 'Error al guardar los cambios.';
+      const errMsg = getSafeErrorMessage(err, 'Error al guardar los cambios.');
       setErrorMsg(errMsg);
       toast.error(errMsg);
     } finally {
@@ -362,3 +362,5 @@ export const PatientFichaTab: React.FC<PatientFichaTabProps> = ({ patient, onSav
     </form>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

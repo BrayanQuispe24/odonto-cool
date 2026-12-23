@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { X, UserPlus, Stethoscope, Building2 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { getDoctoresApi } from '../../doctors/services/doctorService';
@@ -58,7 +58,7 @@ export const AssignDoctorModal: React.FC<AssignDoctorModalProps> = ({
       await onAssign(Number(selectedDoctorId));
       onClose();
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al asignar el doctor a la sucursal.');
+      setError(getSafeErrorMessage(err, 'Error al asignar el doctor a la sucursal.'));
     } finally {
       setLoading(false);
     }
@@ -143,3 +143,5 @@ export const AssignDoctorModal: React.FC<AssignDoctorModalProps> = ({
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

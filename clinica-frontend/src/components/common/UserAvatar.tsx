@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { User as UserIcon } from 'lucide-react';
 
 export interface UserAvatarProps {
@@ -46,6 +46,10 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 }) => {
   const [imageError, setImageError] = useState(false);
   const fullUrl = getFullAvatarUrl(src);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [src]);
 
   const getInitials = (): string => {
     if (name && name.trim()) {

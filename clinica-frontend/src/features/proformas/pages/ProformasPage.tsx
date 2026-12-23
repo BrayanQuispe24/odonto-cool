@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Calculator,
@@ -44,7 +44,7 @@ export const ProformasPage: React.FC = () => {
       const list = await getProformasApi();
       setProformas(list);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al cargar los presupuestos.');
+      setError(getSafeErrorMessage(err, 'Error al cargar los presupuestos.'));
     } finally {
       setLoading(false);
     }
@@ -78,7 +78,7 @@ export const ProformasPage: React.FC = () => {
       setProformaToDelete(null);
       await fetchProformas();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Error al eliminar el presupuesto.');
+      toast.error(getSafeErrorMessage(err, 'Error al eliminar el presupuesto.'));
     }
   };
 
@@ -264,3 +264,5 @@ export const ProformasPage: React.FC = () => {
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

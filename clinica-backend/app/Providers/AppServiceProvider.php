@@ -27,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(\App\Models\User::class, \App\Policies\UserPolicy::class);
         Gate::policy(\App\Models\BoletaServicioPrestado::class, \App\Policies\BoletaPolicy::class);
         Gate::policy(\App\Models\Proforma::class, \App\Policies\ProformaPolicy::class);
+        Gate::policy(\App\Models\Expediente::class, \App\Policies\ExpedientePolicy::class);
 
         Gate::define('auth.register', [AuthPolicy::class, 'register']);
         Gate::define('auth.logout', [AuthPolicy::class, 'logout']);
@@ -39,6 +40,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('password-reset', function (Request $request) {
             $email = strtolower((string) $request->input('email'));
             return Limit::perMinute(5)->by($email . '|' . $request->ip());
+        });
+
+        RateLimiter::for('refresh', function (Request $request) {
+            return Limit::perMinute(30)->by($request->ip());
         });
 
         if (config('app.env') === 'production') {

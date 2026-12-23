@@ -50,7 +50,21 @@ return [
     |
     */
 
-    'expiration' => env('SANCTUM_EXPIRATION', 480),
+    'expiration' => env('SANCTUM_EXPIRATION', 15),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Refresh Token Expiration Minutes
+    |--------------------------------------------------------------------------
+    |
+    | Lifetime in minutes for rotating refresh tokens per client type.
+    |
+    */
+
+    'refresh_expiration' => [
+        'web' => (int) env('REFRESH_TOKEN_EXPIRATION_WEB', 1440),
+        'mobile' => (int) env('REFRESH_TOKEN_EXPIRATION_MOBILE', 43200),
+    ],
 
     /*
     |--------------------------------------------------------------------------

@@ -1,9 +1,11 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Database, Plus, ShieldAlert, CheckCircle2, AlertTriangle, AlertOctagon, UploadCloud } from 'lucide-react';
+import { toast } from 'sonner';
 import { BackupTable } from '../components/BackupTable';
 import type { Backup } from '../types/backup';
 import { getBackupsApi, createBackupApi, deleteBackupApi, restoreBackupApi, uploadBackupApi } from '../services/backupService';
 import { useAuthStore } from '../../auth/store/authStore';
+import { getSafeErrorMessage } from '../../../utils/errorHandler';
 
 export const BackupsPage: React.FC = () => {
   const { user } = useAuthStore();
@@ -28,8 +30,8 @@ export const BackupsPage: React.FC = () => {
       setLoading(true);
       const data = await getBackupsApi();
       setBackups(data);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Error al cargar los respaldos');
+    } catch (err: unknown) {
+      setError(getSafeErrorMessage(err, 'No se pudieron cargar los respaldos.'));
     } finally {
       setLoading(false);
     }
@@ -45,8 +47,9 @@ export const BackupsPage: React.FC = () => {
       setIsCreating(true);
       await createBackupApi();
       await fetchBackups();
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Error al crear respaldo');
+      toast.success('Respaldo creado correctamente.');
+    } catch (err: unknown) {
+      toast.error(getSafeErrorMessage(err, 'No se pudo crear el respaldo.'));
     } finally {
       setIsCreating(false);
     }
@@ -60,9 +63,9 @@ export const BackupsPage: React.FC = () => {
       setIsUploading(true);
       await uploadBackupApi(file);
       await fetchBackups();
-      alert('Respaldo cargado correctamente.');
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Error al cargar respaldo');
+      toast.success('Respaldo cargado correctamente.');
+    } catch (err: unknown) {
+      toast.error(getSafeErrorMessage(err, 'No se pudo cargar el respaldo.'));
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -75,25 +78,26 @@ export const BackupsPage: React.FC = () => {
       await deleteBackupApi(backupToDelete.filename);
       await fetchBackups();
       setBackupToDelete(null);
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Error al eliminar respaldo');
+      toast.success('Respaldo eliminado correctamente.');
+    } catch (err: unknown) {
+      toast.error(getSafeErrorMessage(err, 'No se pudo eliminar el respaldo.'));
     }
   };
 
   const handleRestoreBackup = async () => {
     if (!backupToRestore || !isAdmin) return;
     if (confirmRestoreName !== backupToRestore.filename) {
-      alert('El nombre del archivo no coincide. Restauración abortada por seguridad.');
+      toast.error('El nombre del archivo no coincide. Restauración abortada por seguridad.');
       return;
     }
     
     try {
       setIsRestoring(true);
       await restoreBackupApi(backupToRestore.filename);
-      alert('Respaldo restaurado exitosamente.');
+      toast.success('Respaldo restaurado exitosamente.');
       window.location.reload(); // Refresh fully to load restored data
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Error crítico al restaurar respaldo');
+    } catch (err: unknown) {
+      toast.error(getSafeErrorMessage(err, 'No se pudo restaurar el respaldo.'));
       setIsRestoring(false);
     }
   };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import { X, Calendar, Clock, User, Stethoscope, Building2, AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import type { Cita, CitaFormData, CitaEstado } from '../types/cita';
 import type { Doctor } from '../../doctors/types/doctor';
@@ -175,7 +175,7 @@ export const CitaFormModal: React.FC<CitaFormModalProps> = ({
       });
       onClose();
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al guardar la cita médica.');
+      setError(getSafeErrorMessage(err, 'Error al guardar la cita médica.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -476,3 +476,5 @@ export const CitaFormModal: React.FC<CitaFormModalProps> = ({
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

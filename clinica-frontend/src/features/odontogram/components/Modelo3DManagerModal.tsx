@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   X,
   UploadCloud,
@@ -133,7 +133,7 @@ export const Modelo3DManagerModal: React.FC<Modelo3DManagerModalProps> = ({
       onSelectModel(newModelo.url, newModelo.nombre);
     } catch (error: any) {
       console.error('Error al subir modelo 3D:', error);
-      const msg = error.response?.data?.message || 'Error al subir el modelo .glb al servidor';
+      const msg = getSafeErrorMessage(error, 'Error al subir el modelo .glb al servidor');
       toast.error(msg);
     } finally {
       setIsUploading(false);
@@ -387,3 +387,5 @@ export const Modelo3DManagerModal: React.FC<Modelo3DManagerModalProps> = ({
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

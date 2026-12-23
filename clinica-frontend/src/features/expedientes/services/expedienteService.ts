@@ -26,4 +26,11 @@ export const expedienteService = {
     const response = await api.delete<{ message: string }>(`/expedientes/${id}`);
     return response.data;
   },
+
+  getFileBlob: async (id: number) => {
+    const response = await api.get<Blob>(`/expedientes/${id}/file`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
 };

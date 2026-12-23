@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Receipt, Plus, AlertTriangle, List, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
@@ -39,7 +39,7 @@ export const BoletasPage: React.FC = () => {
       setBoletas(data);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al cargar las boletas de servicios prestados.');
+      setError(getSafeErrorMessage(err, 'Error al cargar las boletas de servicios prestados.'));
     } finally {
       setLoading(false);
     }
@@ -69,7 +69,7 @@ export const BoletasPage: React.FC = () => {
       await fetchBoletas();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Error al eliminar la boleta');
+      toast.error(getSafeErrorMessage(err, 'Error al eliminar la boleta'));
     }
   };
 
@@ -186,3 +186,5 @@ export const BoletasPage: React.FC = () => {
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

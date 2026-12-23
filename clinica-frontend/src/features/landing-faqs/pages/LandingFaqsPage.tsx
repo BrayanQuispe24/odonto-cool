@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import {
   HelpCircle,
   Search,
@@ -61,7 +61,7 @@ export const LandingFaqsPage: React.FC = () => {
       const data = await getAdminFaqsApi();
       setFaqs(data);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al cargar las preguntas frecuentes.');
+      setError(getSafeErrorMessage(err, 'Error al cargar las preguntas frecuentes.'));
     } finally {
       setLoading(false);
     }
@@ -129,7 +129,7 @@ export const LandingFaqsPage: React.FC = () => {
       setMainTab('list');
       await fetchFaqs();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Error al guardar la pregunta');
+      toast.error(getSafeErrorMessage(err, 'Error al guardar la pregunta'));
     } finally {
       setIsSubmitting(false);
     }
@@ -144,7 +144,7 @@ export const LandingFaqsPage: React.FC = () => {
       setFaqToDelete(null);
       await fetchFaqs();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Error al eliminar');
+      toast.error(getSafeErrorMessage(err, 'Error al eliminar'));
     }
   };
 
@@ -693,3 +693,5 @@ export const LandingFaqsPage: React.FC = () => {
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

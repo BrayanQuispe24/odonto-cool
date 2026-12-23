@@ -122,6 +122,13 @@ export const DoctorsShowcaseSection: React.FC<DoctorsShowcaseSectionProps> = ({
               <img
                 src={currentDoctor.image}
                 alt={currentDoctor.name}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallbackApplied) {
+                    img.dataset.fallbackApplied = '1';
+                    img.src = '/assets/images/dental_doctor.png';
+                  }
+                }}
                 className={`w-full h-full object-cover object-top transition-all duration-700 ease-in-out ${
                   isTransitioning ? 'opacity-0 scale-95 blur-sm' : 'opacity-100 scale-100 blur-0'
                 }`}
@@ -144,6 +151,13 @@ export const DoctorsShowcaseSection: React.FC<DoctorsShowcaseSectionProps> = ({
                   <img
                     src={doc.image}
                     alt={doc.name}
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = '1';
+                        img.src = '/assets/images/dental_doctor.png';
+                      }
+                    }}
                     className={`w-11 h-11 sm:w-14 sm:h-14 rounded-full object-cover border-2 sm:border-3 transition-all duration-300 ${
                       isActive
                         ? 'border-primary shadow-[0_0_20px_rgba(0,194,224,0.5)]'

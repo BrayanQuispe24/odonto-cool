@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Plus, Activity, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import type { Diente, DienteFormData } from '../types/diente';
 import {
@@ -76,7 +76,7 @@ export const PiezasDentalesPage: React.FC = () => {
       }
       fetchDientes();
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al eliminar la pieza dental.');
+      setError(getSafeErrorMessage(err, 'Error al eliminar la pieza dental.'));
     }
   };
 
@@ -192,3 +192,5 @@ export const PiezasDentalesPage: React.FC = () => {
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

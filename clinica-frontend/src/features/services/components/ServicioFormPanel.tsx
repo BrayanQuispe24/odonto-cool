@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { DollarSign, Clock, Tag, FileText, CheckCircle2, AlertTriangle, RotateCcw, PlusCircle, Edit3 } from 'lucide-react';
 import type { Servicio, ServicioFormData } from '../types/servicio';
 import { useAuthStore } from '../../auth/store/authStore';
@@ -85,7 +85,7 @@ export const ServicioFormPanel: React.FC<ServicioFormPanelProps> = ({
         setEstado(true);
       }
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al guardar el servicio dental.');
+      setError(getSafeErrorMessage(err, 'Error al guardar el servicio dental.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -280,3 +280,5 @@ export const ServicioFormPanel: React.FC<ServicioFormPanelProps> = ({
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

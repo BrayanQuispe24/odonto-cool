@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { UserPlus, Building2, AlertCircle } from 'lucide-react';
 import type { PacienteFormData } from '../types/patient';
 import type { Sucursal } from '../../sucursales/types/sucursal';
@@ -71,7 +71,7 @@ export const PatientFormPanel: React.FC<PatientFormPanelProps> = ({
       });
       // Optionally reset form if staying on the same tab
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al registrar el paciente.');
+      setError(getSafeErrorMessage(err, 'Error al registrar el paciente.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -262,3 +262,5 @@ export const PatientFormPanel: React.FC<PatientFormPanelProps> = ({
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

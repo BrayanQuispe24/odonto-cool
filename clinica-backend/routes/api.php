@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\N8nIntegrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/refresh', [AuthController::class, 'refresh'])->middleware('throttle:refresh');
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:password-reset');
 Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset');
 
@@ -66,6 +67,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/roles', [RolController::class, 'index']);
 
     Route::apiResource('doctores', DoctorController::class);
+    Route::post('/doctores/{doctore}/foto', [DoctorController::class, 'uploadFoto']);
+    Route::delete('/doctores/{doctore}/foto', [DoctorController::class, 'deleteFoto']);
 
     Route::apiResource('pacientes', PacienteController::class);
     Route::get('/citas/disponibilidad', [CitaController::class, 'disponibilidad']);
@@ -88,6 +91,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('modelos-3d', Modelo3DController::class)->only(['index', 'store', 'destroy']);
 
+    Route::get('/expedientes/{expediente}/file', [ExpedienteController::class, 'file']);
     Route::apiResource('expedientes', ExpedienteController::class);
 
     Route::get('/consejos', [ConsejoController::class, 'index']);

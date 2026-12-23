@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { fetchMeApi, logoutApi } from '../services/authService';
-import { setUnauthorizedHandler } from '../../../services/api';
+import { fetchMeApi, logoutApi, refreshTokenApi } from '../services/authService';
+import { configureApiAuth } from '../../../services/api';
 
 export interface UserRole {
   id: number;
@@ -33,88 +33,127 @@ interface AuthState {
   isAuthenticated: boolean;
   isValidatingSession: boolean;
   setAuth: (user: User, token: string) => void;
+  setAccessToken: (token: string) => void;
   updateUser: (updatedUser: Partial<User>) => void;
+  refreshAccessToken: () => Promise<string | null>;
   validateSession: () => Promise<void>;
   logout: (skipApi?: boolean) => void;
 }
 
 let sessionValidationPromise: Promise<void> | null = null;
+let refreshTokenPromise: Promise<string | null> | null = null;
 
-export const useAuthStore = create<AuthState>((set, get) => {
-  const savedToken = localStorage.getItem('access_token');
-  const savedUserJson = localStorage.getItem('user_data');
-  let savedUser: User | null = null;
-  try {
-    savedUser = savedUserJson ? JSON.parse(savedUserJson) : null;
-  } catch (e) {
-    savedUser = null;
-  }
+export const useAuthStore = create<AuthState>((set, get) => ({
+  user: null,
+  token: null,
+  isAuthenticated: false,
+  isValidatingSession: true,
 
-  return {
-    user: savedUser,
-    token: savedToken,
-    isAuthenticated: Boolean(savedToken),
-    isValidatingSession: Boolean(savedToken),
-    setAuth: (user, token) => {
-      localStorage.setItem('access_token', token);
-      localStorage.setItem('user_data', JSON.stringify(user));
-      set({ user, token, isAuthenticated: true, isValidatingSession: false });
-    },
-    updateUser: (updatedUser) => {
-      set((state) => {
-        if (!state.user) return state;
-        const merged = { ...state.user, ...updatedUser };
-        localStorage.setItem('user_data', JSON.stringify(merged));
-        return { user: merged };
-      });
-    },
-    validateSession: async () => {
-      const currentToken = get().token || localStorage.getItem('access_token');
-      if (!currentToken) {
-        set({ isValidatingSession: false, isAuthenticated: false, user: null, token: null });
-        return;
+  setAuth: (user, token) => {
+    set({ user, token, isAuthenticated: true, isValidatingSession: false });
+  },
+
+  setAccessToken: (token) => {
+    set({ token, isAuthenticated: true });
+  },
+
+  updateUser: (updatedUser) => {
+    set((state) => {
+      if (!state.user) return state;
+      return { user: { ...state.user, ...updatedUser } };
+    });
+  },
+
+  refreshAccessToken: async () => {
+    if (refreshTokenPromise) {
+      return refreshTokenPromise;
+    }
+
+    refreshTokenPromise = (async () => {
+      try {
+        const data = await refreshTokenApi();
+        set({
+          token: data.token,
+          user: data.usuario,
+          isAuthenticated: true,
+        });
+        return data.token;
+      } catch {
+        return null;
+      } finally {
+        refreshTokenPromise = null;
       }
+    })();
 
-      if (sessionValidationPromise) {
-        return sessionValidationPromise;
-      }
+    return refreshTokenPromise;
+  },
 
-      set({ isValidatingSession: true });
-      sessionValidationPromise = (async () => {
-        try {
-          const freshUser = await fetchMeApi();
-          localStorage.setItem('user_data', JSON.stringify(freshUser));
+  validateSession: async () => {
+    if (sessionValidationPromise) {
+      return sessionValidationPromise;
+    }
+
+    set({ isValidatingSession: true });
+    sessionValidationPromise = (async () => {
+      try {
+        let currentToken = get().token;
+
+        // Tras recargar la página (F5), el access_token en memoria es null: intentar restaurar con cookie HttpOnly
+        if (!currentToken) {
+          currentToken = await get().refreshAccessToken();
+        }
+
+        if (!currentToken) {
           set({
-            user: freshUser,
-            token: currentToken,
-            isAuthenticated: true,
+            user: null,
+            token: null,
+            isAuthenticated: false,
             isValidatingSession: false,
           });
-        } catch (err: any) {
-          if (err?.response?.status === 401) {
-            get().logout(true);
-          } else {
-            set({ isValidatingSession: false });
-          }
-        } finally {
-          sessionValidationPromise = null;
+          return;
         }
-      })();
 
-      return sessionValidationPromise;
-    },
-    logout: (skipApi = false) => {
-      const currentToken = get().token || localStorage.getItem('access_token');
-      if (!skipApi && currentToken) {
-        void logoutApi(currentToken);
+        const freshUser = await fetchMeApi();
+        set({
+          user: freshUser,
+          token: get().token ?? currentToken,
+          isAuthenticated: true,
+          isValidatingSession: false,
+        });
+      } catch (err: any) {
+        if (err?.response?.status === 401) {
+          get().logout(true);
+        } else {
+          set({ isValidatingSession: false });
+        }
+      } finally {
+        sessionValidationPromise = null;
       }
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('user_data');
-      set({ user: null, token: null, isAuthenticated: false, isValidatingSession: false });
-    },
-  };
-});
+    })();
 
-setUnauthorizedHandler(() => {
-  useAuthStore.getState().logout(true);
+    return sessionValidationPromise;
+  },
+
+  logout: (skipApi = false) => {
+    const currentToken = get().token;
+    if (!skipApi) {
+      void logoutApi(currentToken ?? undefined);
+    }
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('user_data');
+    set({
+      user: null,
+      token: null,
+      isAuthenticated: false,
+      isValidatingSession: false,
+    });
+  },
+}));
+
+configureApiAuth({
+  getAccessToken: () => useAuthStore.getState().token,
+  refreshAccessToken: () => useAuthStore.getState().refreshAccessToken(),
+  onUnauthorized: () => {
+    useAuthStore.getState().logout(true);
+  },
 });

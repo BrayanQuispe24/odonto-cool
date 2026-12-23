@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { UserCheck, FileText, Activity, Clock, Trash2, AlertCircle, Plus, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
@@ -65,7 +65,7 @@ export const PatientsPage: React.FC = () => {
         setSelectedPatient(null);
       }
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al cargar el expediente de pacientes.');
+      setError(getSafeErrorMessage(err, 'Error al cargar el expediente de pacientes.'));
     } finally {
       setLoading(false);
     }
@@ -97,7 +97,7 @@ export const PatientsPage: React.FC = () => {
       setMainTab('list');
       await fetchPatients();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Error al suspender el paciente');
+      toast.error(getSafeErrorMessage(err, 'Error al suspender el paciente'));
     }
   };
 
@@ -268,3 +268,5 @@ export const PatientsPage: React.FC = () => {
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

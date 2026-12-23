@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { ShieldAlert, Activity, CheckCircle, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../../../components/ui/Button';
@@ -74,7 +74,7 @@ export const PatientAntecedentesTab: React.FC<PatientAntecedentesTabProps> = ({ 
       setSuccessMsg(msg);
       toast.success(msg);
     } catch (err: any) {
-      const errMsg = err?.response?.data?.message || 'Error al actualizar antecedentes.';
+      const errMsg = getSafeErrorMessage(err, 'Error al actualizar antecedentes.');
       setErrorMsg(errMsg);
       toast.error(errMsg);
     } finally {
@@ -292,3 +292,5 @@ export const PatientAntecedentesTab: React.FC<PatientAntecedentesTabProps> = ({ 
     </form>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

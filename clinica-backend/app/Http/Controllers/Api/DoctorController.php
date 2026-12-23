@@ -16,6 +16,7 @@ use App\Models\Doctor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 
 class DoctorController extends Controller
 {
@@ -105,6 +106,59 @@ class DoctorController extends Controller
 
         return response()->json([
             'message' => 'Doctor eliminado exitosamente'
+        ], 200);
+    }
+
+    public function uploadFoto(Request $request, Doctor $doctore): JsonResponse
+    {
+        Gate::authorize('update', $doctore);
+
+        $request->validate([
+            'foto' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
+        ], [
+            'foto.required' => 'Debe seleccionar una imagen.',
+            'foto.image' => 'El archivo seleccionado debe ser una imagen válida.',
+            'foto.mimes' => 'Solo se permiten imágenes en formato JPG, PNG o WEBP.',
+            'foto.max' => 'La imagen no debe superar los 2MB de tamaño.',
+        ]);
+
+        $usuario = $doctore->usuario;
+        if (!$usuario) {
+            return response()->json([
+                'message' => 'El doctor no tiene una cuenta de usuario asociada.',
+            ], 422);
+        }
+
+        if ($usuario->foto_perfil) {
+            $oldPath = str_replace('/storage/', '', $usuario->foto_perfil);
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        $path = $request->file('foto')->store('avatars', 'public');
+        $usuario->update([
+            'foto_perfil' => '/storage/' . $path,
+        ]);
+
+        return response()->json([
+            'message' => 'Foto del doctor actualizada exitosamente',
+            'doctor' => $doctore->fresh(['usuario', 'sucursal']),
+        ], 200);
+    }
+
+    public function deleteFoto(Doctor $doctore): JsonResponse
+    {
+        Gate::authorize('update', $doctore);
+
+        $usuario = $doctore->usuario;
+        if ($usuario && $usuario->foto_perfil) {
+            $oldPath = str_replace('/storage/', '', $usuario->foto_perfil);
+            Storage::disk('public')->delete($oldPath);
+            $usuario->update(['foto_perfil' => null]);
+        }
+
+        return response()->json([
+            'message' => 'Foto del doctor eliminada exitosamente',
+            'doctor' => $doctore->fresh(['usuario', 'sucursal']),
         ], 200);
     }
 }

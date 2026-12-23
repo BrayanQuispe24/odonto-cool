@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Expediente;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 
 class ExpedienteController extends Controller
 {
@@ -12,7 +15,9 @@ class ExpedienteController extends Controller
      */
     public function index()
     {
-        $expedientes = \App\Models\Expediente::with('paciente')->orderBy('created_at', 'desc')->get();
+        Gate::authorize('viewAny', Expediente::class);
+
+        $expedientes = Expediente::with('paciente')->orderBy('created_at', 'desc')->get();
         return response()->json($expedientes);
     }
 
@@ -21,6 +26,8 @@ class ExpedienteController extends Controller
      */
     public function store(Request $request)
     {
+        Gate::authorize('create', Expediente::class);
+
         $request->validate([
             'paciente_id' => 'required|exists:pacientes,id',
             'titulo' => 'required|string|max:255',
@@ -33,9 +40,10 @@ class ExpedienteController extends Controller
             return response()->json(['message' => 'No file uploaded'], 400);
         }
 
-        $path = $request->file('archivo')->store('expedientes', 'public');
+        // Almacenar en disco privado ('local') para evitar acceso público directo sin autenticación
+        $path = $request->file('archivo')->store('expedientes', 'local');
 
-        $expediente = \App\Models\Expediente::create([
+        $expediente = Expediente::create([
             'paciente_id' => $request->paciente_id,
             'titulo' => $request->titulo,
             'tipo_documento' => $request->tipo_documento,
@@ -49,23 +57,53 @@ class ExpedienteController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Expediente $expediente)
     {
-        $expediente = \App\Models\Expediente::with('paciente')->findOrFail($id);
-        return response()->json($expediente);
+        Gate::authorize('view', $expediente);
+
+        return response()->json($expediente->load('paciente'));
+    }
+
+    /**
+     * Stream the protected PDF file to authorized users.
+     */
+    public function file(Expediente $expediente)
+    {
+        Gate::authorize('view', $expediente);
+
+        $disk = null;
+        if (Storage::disk('local')->exists($expediente->archivo_path)) {
+            $disk = 'local';
+        } elseif (Storage::disk('public')->exists($expediente->archivo_path)) {
+            $disk = 'public';
+        }
+
+        if ($disk === null) {
+            abort(404, 'Archivo de expediente no encontrado.');
+        }
+
+        return response()->file(Storage::disk($disk)->path($expediente->archivo_path), [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . basename($expediente->archivo_path) . '"',
+        ]);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Expediente $expediente)
     {
-        $expediente = \App\Models\Expediente::findOrFail($id);
-        
-        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($expediente->archivo_path)) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($expediente->archivo_path);
+        Gate::authorize('delete', $expediente);
+
+        if ($expediente->archivo_path) {
+            if (Storage::disk('local')->exists($expediente->archivo_path)) {
+                Storage::disk('local')->delete($expediente->archivo_path);
+            }
+            if (Storage::disk('public')->exists($expediente->archivo_path)) {
+                Storage::disk('public')->delete($expediente->archivo_path);
+            }
         }
-        
+
         $expediente->delete();
 
         return response()->json(['message' => 'Expediente eliminado correctamente']);

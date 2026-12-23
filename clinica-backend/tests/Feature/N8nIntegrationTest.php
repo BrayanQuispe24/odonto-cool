@@ -200,6 +200,9 @@ class N8nIntegrationTest extends TestCase
             'sucursal_id' => $sucursal->id,
             'nombre' => 'María',
             'apellido' => 'López',
+            'edad' => 28,
+            'sexo' => 'F',
+            'fecha_nacimiento' => '1998-03-15',
             'celular' => '71234567',
             'domicilio_actual' => 'Dirección Privada 123',
         ]);

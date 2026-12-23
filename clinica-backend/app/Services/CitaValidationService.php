@@ -68,7 +68,7 @@ class CitaValidationService
 
         $citaConflicto = Cita::with(['paciente'])
             ->where('doctor_id', $doctorId)
-            ->where('fecha', $fecha)
+            ->whereDate('fecha', $fecha)
             ->where('estado', '!=', 'cancelada')
             ->when($ignoreCitaId, function ($query) use ($ignoreCitaId) {
                 $query->where('id', '!=', $ignoreCitaId);

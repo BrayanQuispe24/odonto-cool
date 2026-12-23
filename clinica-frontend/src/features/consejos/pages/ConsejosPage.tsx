@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { FileText, Search, Plus, Trash2, Edit2, ChevronLeft, ChevronRight, Eye, AlertCircle, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { getConsejosApi, createConsejoApi, deleteConsejoApi, updateConsejoApi } from '../services/consejoService';
@@ -39,7 +39,7 @@ export const ConsejosPage: React.FC = () => {
       const data = await getConsejosApi(true);
       setConsejos(data);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Error al cargar el listado de artículos.');
+      setError(getSafeErrorMessage(err, 'Error al cargar el listado de artículos.'));
     } finally {
       setLoading(false);
     }
@@ -124,7 +124,7 @@ export const ConsejosPage: React.FC = () => {
       setConsejoToDelete(null);
       await fetchConsejos();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Error al eliminar');
+      toast.error(getSafeErrorMessage(err, 'Error al eliminar'));
     }
   };
 
@@ -620,3 +620,5 @@ export const ConsejosPage: React.FC = () => {
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';

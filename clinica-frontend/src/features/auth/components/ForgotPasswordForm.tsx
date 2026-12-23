@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Button } from '../../../components/ui/Button';
 import { ROUTES } from '../../../routes/routes';
 import { forgotPasswordApi, resetPasswordApi } from '../services/authService';
+import { getSafeErrorMessage } from '../../../utils/errorHandler';
 
 const emailSchema = z.object({
   email: z
@@ -36,16 +37,8 @@ const resetSchema = z
 type EmailFormData = z.infer<typeof emailSchema>;
 type ResetFormData = z.infer<typeof resetSchema>;
 
-const extractApiError = (err: any, fallback: string): string => {
-  const errors = err?.response?.data?.errors;
-  if (errors && typeof errors === 'object') {
-    const firstField = Object.values(errors)[0];
-    if (Array.isArray(firstField) && firstField.length > 0) {
-      return String(firstField[0]);
-    }
-  }
-  return err?.response?.data?.message || (err instanceof Error ? err.message : fallback);
-};
+const extractApiError = (err: unknown, fallback: string): string =>
+  getSafeErrorMessage(err, fallback);
 
 export const ForgotPasswordForm: React.FC = () => {
   const navigate = useNavigate();

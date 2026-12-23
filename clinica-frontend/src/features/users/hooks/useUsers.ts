@@ -14,6 +14,7 @@ import {
   type UpdateProfilePayload,
 } from '../services/userService';
 import { useAuthStore, type User } from '../../auth/store/authStore';
+import { getSafeErrorMessage } from '../../../utils/errorHandler';
 
 export const useUsers = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -38,10 +39,8 @@ export const useUsers = () => {
         const profData = await getProfileApi();
         setProfile(profData);
       }
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.message || (err instanceof Error ? err.message : 'Error al obtener usuarios.');
-      setError(errorMessage);
+    } catch (err: unknown) {
+      setError(getSafeErrorMessage(err, 'No se pudieron obtener los usuarios.'));
     } finally {
       setIsLoading(false);
     }
@@ -59,9 +58,8 @@ export const useUsers = () => {
       setProfile(updated);
       updateCurrentUserState(updated);
       return updated;
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Error al actualizar el perfil';
-      toast.error(msg);
+    } catch (err: unknown) {
+      toast.error(getSafeErrorMessage(err, 'Error al actualizar el perfil'));
       throw err;
     } finally {
       setIsSubmitting(false);
@@ -79,9 +77,8 @@ export const useUsers = () => {
         setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
       }
       return updated;
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Error al subir foto de perfil';
-      toast.error(msg);
+    } catch (err: unknown) {
+      toast.error(getSafeErrorMessage(err, 'Error al subir foto de perfil'));
       throw err;
     } finally {
       setIsSubmitting(false);
@@ -99,9 +96,8 @@ export const useUsers = () => {
         setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
       }
       return updated;
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Error al eliminar foto de perfil';
-      toast.error(msg);
+    } catch (err: unknown) {
+      toast.error(getSafeErrorMessage(err, 'Error al eliminar foto de perfil'));
       throw err;
     } finally {
       setIsSubmitting(false);
@@ -115,9 +111,8 @@ export const useUsers = () => {
       toast.success(res.message || 'Usuario registrado exitosamente. Se enviaron las credenciales de acceso por correo.');
       await fetchUsersData();
       return res.usuario;
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Error al crear el usuario';
-      toast.error(msg);
+    } catch (err: unknown) {
+      toast.error(getSafeErrorMessage(err, 'Error al crear el usuario'));
       throw err;
     } finally {
       setIsSubmitting(false);
@@ -131,9 +126,8 @@ export const useUsers = () => {
       toast.success('Usuario actualizado exitosamente');
       await fetchUsersData();
       return updated;
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Error al actualizar usuario';
-      toast.error(msg);
+    } catch (err: unknown) {
+      toast.error(getSafeErrorMessage(err, 'Error al actualizar usuario'));
       throw err;
     } finally {
       setIsSubmitting(false);
@@ -146,9 +140,8 @@ export const useUsers = () => {
       await deleteUserApi(id);
       toast.success('Usuario eliminado exitosamente');
       await fetchUsersData();
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Error al eliminar usuario';
-      toast.error(msg);
+    } catch (err: unknown) {
+      toast.error(getSafeErrorMessage(err, 'Error al eliminar usuario'));
       throw err;
     } finally {
       setIsSubmitting(false);

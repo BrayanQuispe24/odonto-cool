@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   Phone,
@@ -106,7 +106,7 @@ export const LandingConfigPage: React.FC = () => {
       setHeroImagePreview(resolveHeroPreviewUrl(updated.hero?.imagen_url));
       toast.success('Configuración guardada correctamente');
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Error al guardar la configuración');
+      toast.error(getSafeErrorMessage(err, 'Error al guardar la configuración'));
     } finally {
       setSaving(false);
     }
@@ -812,3 +812,5 @@ export const LandingConfigPage: React.FC = () => {
     </div>
   );
 };
+
+import { getSafeErrorMessage } from '../../../utils/errorHandler';
